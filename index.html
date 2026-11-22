@@ -62,6 +62,7 @@ header .title{font-weight:600;font-size:16px}
 .resume{display:none;margin:0 12px 8px;padding:12px;border-radius:12px;background:#4a3a1a;border:1px solid #d9a03a;color:#ffe2a6;text-align:center;font-size:15px}
 /* reply */
 .reply-out{flex:1;overflow:auto;padding:16px;font-size:calc(var(--fs) * 1.45);line-height:1.4;font-weight:600}
+.reply-pron{font-size:calc(var(--fs) * .85);font-weight:400;color:#9fc3f5;margin-top:10px;line-height:1.5}
 .reply-src{font-size:14px;color:var(--muted);font-weight:400;margin-bottom:8px}
 .reply-in{padding:8px 10px;border-top:1px solid var(--line)}
 .reply-in .row{display:flex;gap:8px;align-items:flex-end}
@@ -114,6 +115,17 @@ nav button.on{color:var(--text);background:none}
   <!-- 字幕 -->
   <section class="view show" id="v-cap" style="position:relative">
     <div class="bar">
+      <select class="langSel" style="width:auto;padding:6px 8px;font-size:14px" aria-label="對方說的語言">
+          <optgroup label="英文">
+          <option value="en-US">英文（美式）</option>
+          <option value="en-GB">英文（英式）</option>
+          <option value="en-AU">英文（澳洲）</option>
+          <option value="en-IN">英文（印度）</option>
+          <option value="en-SG">英文（新加坡）</option>
+          </optgroup>
+          <option value="pl-PL">波蘭語 Polski</option>
+          <option value="ja-JP">日語 日本語</option>
+      </select>
       <button class="ib" id="zhOnlyBtn">只看中文</button>
       <button class="ib fsDown">A−</button><button class="ib fsUp">A+</button>
       <button class="ib" id="demoBtn">Demo</button>
@@ -123,7 +135,7 @@ nav button.on{color:var(--text);background:none}
     <div class="scroll" id="capList"></div>
     <button class="jump" id="jumpBtn">↓ 最新</button>
     <div id="pasteWrap" style="display:none;padding:8px 10px;border-top:1px solid var(--line)">
-      <input id="pasteEn" placeholder="輸入或貼上英文，按「換行」翻譯" enterkeyhint="send">
+      <input id="pasteEn" placeholder="輸入或貼上對方說的話，按「換行」翻譯" enterkeyhint="send">
     </div>
     <div class="resume" id="resumeBox">聆聽中斷了，點這裡繼續</div>
     <div class="listenWrap">
@@ -138,13 +150,18 @@ nav button.on{color:var(--text);background:none}
       <button class="ib" id="speakBtn">🔊 唸給我聽</button>
       <button class="ib" id="copyReply">複製</button>
       <span class="spacer"></span>
+      <select id="replyLangSel" style="width:auto;padding:6px 8px;font-size:14px" aria-label="回覆語言">
+        <option value="en">回英文</option>
+        <option value="pl">回波蘭語</option>
+        <option value="ja">回日語</option>
+      </select>
       <select id="styleSel" style="width:auto;padding:6px 8px;font-size:14px">
         <option value="short">短句好唸</option>
         <option value="natural">自然口語</option>
         <option value="formal">正式學術</option>
       </select>
     </div>
-    <div class="reply-out" id="replyOut"><span class="empty" style="font-weight:400">打中文、按送出，大字英文會出現在這裡，照著唸。<br>它會參考剛剛會議在講什麼、你的講稿和專有名詞。<br>不確定怎麼發音，按「🔊 唸給我聽」。</span></div>
+    <div class="reply-out" id="replyOut"><span class="empty" style="font-weight:400">打中文、按送出，大字外語（英文／波蘭語／日語，上方可選）會出現在這裡，照著唸；波蘭語和日語下面附讀音。<br>它會參考剛剛會議在講什麼、你的講稿和專有名詞。<br>不確定怎麼發音，按「🔊 唸給我聽」。</span></div>
     <div class="hist" id="replyHist"></div>
     <div class="reply-in">
       <div class="row">
@@ -194,13 +211,17 @@ nav button.on{color:var(--text);background:none}
       <div class="card">
         <h4>收音</h4>
         <p>用手機麥克風（有接外接麥克風或 AirPods 就用那支）。在會場把手機朝向講者、放近一點。聆聽時螢幕會保持亮著；<b>切到別的 App 或鎖定螢幕，iPhone 會停止收音</b>。</p>
-        <label>講者的英文口音</label>
-        <select id="langSel">
-          <option value="en-US">美式 en-US</option>
-          <option value="en-GB">英式 en-GB</option>
-          <option value="en-AU">澳洲 en-AU</option>
-          <option value="en-IN">印度 en-IN</option>
-          <option value="en-SG">新加坡 en-SG</option>
+        <label>對方說的語言（字幕頁上方也能切換）</label>
+        <select id="langSel" class="langSel">
+          <optgroup label="英文">
+          <option value="en-US">英文（美式）</option>
+          <option value="en-GB">英文（英式）</option>
+          <option value="en-AU">英文（澳洲）</option>
+          <option value="en-IN">英文（印度）</option>
+          <option value="en-SG">英文（新加坡）</option>
+          </optgroup>
+          <option value="pl-PL">波蘭語 Polski</option>
+          <option value="ja-JP">日語 日本語</option>
         </select>
         <div class="sw"><span>長句講到一半先翻</span><input type="checkbox" id="partialSw"></div>
         <div class="sw"><span>同時錄音（實驗功能）</span><input type="checkbox" id="recAudioSw"></div>
@@ -267,7 +288,7 @@ function toast(msg, ms=2800){ const t=$("#toast"); t.textContent=msg; t.classLis
 
 /* ================= state ================= */
 const S = Object.assign({
-  key:"", modelCap:"", modelReply:"", rpm:12, lang:"en-US", partial:true, recAudio:false,
+  key:"", modelCap:"", modelReply:"", rpm:12, lang:"en-US", replyLang:"en", partial:true, recAudio:false,
   name:"", terms:"", agenda:"", style:"short", fs:19, zhOnly:false, saving:true
 }, store.get("settings", {}));
 let lines = S.saving ? store.get("lines", []) : [];
@@ -407,6 +428,15 @@ function glossary(){
   if(S.terms.trim()) p.push("Names and terms to keep exactly as written:\n" + S.terms.trim());
   return p.join("\n");
 }
+const LANGS = {
+  en:{name:"English", zh:"英文", tts:"en-US"},
+  pl:{name:"Polish", zh:"波蘭語", tts:"pl-PL"},
+  ja:{name:"Japanese", zh:"日語", tts:"ja-JP"}
+};
+const srcKey = () => (S.lang || "en-US").slice(0,2);
+const srcName = () => (LANGS[srcKey()] || LANGS.en).name;
+// rough "word" count that also works for Japanese (no spaces)
+const units = t => srcKey() === "ja" ? t.replace(/\s/g,"").length / 2.5 : t.split(/\s+/).filter(Boolean).length;
 function scriptText(max=3000){
   const all = script.order.map(k => script.data[k]).join("\n\n");
   return all.length > max ? all.slice(0, max) : all;
@@ -425,8 +455,8 @@ async function pumpTr(){
   const ctx = lines.slice(Math.max(0, idx-3), Math.max(0, idx)).map(l => l.en);
   const g = glossary();
   const prompt =
-`You are a live interpreter at an academic conference. Translate each English line into natural Traditional Chinese as used in Taiwan (繁體中文，台灣用語).
-The lines come from speech recognition and may contain errors; translate the most likely intended meaning. Keep person names, product names and acronyms in English.
+`You are a live interpreter at an academic conference. Translate each ${srcName()} line into natural Traditional Chinese as used in Taiwan (繁體中文，台灣用語).
+The lines come from speech recognition and may contain errors; translate the most likely intended meaning. Keep person names, product names and acronyms in their original form (Latin letters as written).
 ${g ? g + "\n" : ""}${ctx.length ? "Previous lines for context (do not translate):\n" + ctx.join("\n") + "\n" : ""}
 Lines to translate (JSON array):
 ${JSON.stringify(batch.map(l => l.en))}
@@ -458,7 +488,7 @@ async function translatePartial(text){
   if(used >= S.rpm - 2) return;
   partialBusy = true; lastPartialCall = Date.now();
   try{
-    const zh = await gemini(`Translate this unfinished spoken English into Traditional Chinese (Taiwan). Keep names in English. Reply with the translation only.\n\n${text}`, {model:S.modelCap, retries:0});
+    const zh = await gemini(`Translate this unfinished spoken ${srcName()} into Traditional Chinese (Taiwan). Keep names as written. Reply with the translation only.\n\n${text}`, {model:S.modelCap, retries:0});
     if(liveEl && liveText.startsWith(text.slice(0, 25))){ liveZh = zh.trim() + " …"; const z = liveEl.querySelector(".zh"); if(z) z.textContent = liveZh; }
   }catch(e){} finally{ partialBusy = false; }
 }
@@ -466,7 +496,7 @@ async function translatePartial(text){
 /* ================= captions UI ================= */
 const capList = $("#capList");
 const EMPTY_HTML = `<div class="empty" id="capEmpty">
-按下方「🎙 開始聆聽」，對方說的英文會即時出現，每句下面接著中文。<br><br>
+先在上方選對方說的語言（英文、波蘭語、日語），再按下方「🎙 開始聆聽」，對方說的話會即時出現，每句下面接著中文。<br><br>
 <b>第一次使用：</b>先到「⚙️ 記錄・設定」貼上 Gemini API key，並做一次麥克風檢查。<br>
 <b>在會場：</b>手機朝向講者或喇叭，螢幕保持亮著、停在這個 App。<br>
 想先看效果，按上方「Demo」。</div>`;
@@ -500,13 +530,13 @@ function showPartial(text){
   if(!liveEl){ liveEl = document.createElement("div"); liveEl.className = "cap live"; capList.appendChild(liveEl); liveZh = ""; }
   liveEl.innerHTML = `<div class="en">${esc(text)}</div><div class="zh">${esc(liveZh)}</div>`;
   scrollDown();
-  if(text.split(/\s+/).length >= 14) translatePartial(text);
+  if(units(text) >= 14) translatePartial(text);
 }
 function clearPartial(){ if(liveEl){ liveEl.remove(); liveEl = null; } liveText = ""; liveZh = ""; }
 function addLine(en){
   en = en.replace(/\s+/g, " ").trim(); if(!en) return;
-  if(!/[.?!]$/.test(en)) en += ".";
-  en = en.charAt(0).toUpperCase() + en.slice(1);
+  if(srcKey() === "ja"){ if(!/[。？！?!.]$/.test(en)) en += "。"; }
+  else{ if(!/[.?!…]$/.test(en)) en += "."; en = en.charAt(0).toUpperCase() + en.slice(1); }
   const l = {t: Date.now(), en, zh:""};
   lines.push(l); insertEl(lineEl(l)); queueTranslate(l); persistLines();
 }
@@ -526,7 +556,7 @@ function updateListenBtn(){
 function newRec(){
   const r = new SR();
   r.lang = S.lang; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
-  r.onstart = () => { listening = true; restartFails = 0; sessionStart = Date.now(); $("#resumeBox").style.display = "none"; if(netOk) setStatus("live", "聆聽中"); };
+  r.onstart = () => { listening = true; restartFails = 0; sessionStart = Date.now(); $("#resumeBox").style.display = "none"; if(netOk) setStatus("live", "聆聽中・" + (LANGS[srcKey()]||LANGS.en).zh); };
   r.onresult = ev => {
     if(draining) return;
     // iOS keeps everything in one growing result list; rebuild the full text of this session
@@ -540,7 +570,7 @@ function newRec(){
     if(fresh !== interim){ interim = fresh; lastChange = Date.now(); }
     if(interim) showPartial(interim);
     armSilence();
-    if(interim.split(/\s+/).length >= MAX_WORDS) commit(true);
+    if(units(interim) >= MAX_WORDS) commit(true);
   };
   r.onerror = ev => {
     if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
@@ -716,12 +746,28 @@ const DEMO = [
   "We have about five minutes for questions after each talk, so please keep your questions short.",
   "Could you tell us how you collected the data and who checked the results?"
 ];
+const DEMOS = {
+  en: DEMO,
+  pl: [
+    "Dzień dobry wszystkim, witamy na konferencji.",
+    "Następny referat wygłosi badaczka z Tajwanu.",
+    "Mamy około pięciu minut na pytania po każdym wystąpieniu.",
+    "Czy mogłaby pani powiedzieć, w jaki sposób zebrała pani dane?"
+  ],
+  ja: [
+    "皆さん、こんにちは。学会へようこそ。",
+    "次の発表は台湾からいらした研究者の方です。",
+    "各発表の後に五分ほど質疑応答の時間があります。",
+    "データをどのように集めたのか教えていただけますか。"
+  ]
+};
 let demoRunning = false;
 $("#demoBtn").addEventListener("click", async () => {
   if(demoRunning) return; demoRunning = true;
-  for(const s of DEMO){
-    const w = s.split(" ");
-    for(let i = 1; i <= w.length; i++){ showPartial(w.slice(0,i).join(" ")); await sleep(150); }
+  const ja = srcKey() === "ja";
+  for(const s of (DEMOS[srcKey()] || DEMO)){
+    const w = ja ? s.match(/.{1,3}/g) : s.split(" ");
+    for(let i = 1; i <= w.length; i++){ showPartial(w.slice(0,i).join(ja ? "" : " ")); await sleep(150); }
     clearPartial(); addLine(s); await sleep(900);
   }
   demoRunning = false;
@@ -749,20 +795,32 @@ const STYLE = {
   natural: "Use natural, friendly spoken English that is still easy to say aloud.",
   formal: "Use polite, formal academic spoken English that is still clear and easy to say aloud."
 };
-function showReply(zh, en, typing){ replyOut.innerHTML = `<div class="reply-src">${esc(zh)}</div>${esc(en)}${typing ? '<span class="typing"></span>' : ""}`; }
+function splitReply(t){ const i = t.indexOf("@@"); return i < 0 ? [t.trim(), ""] : [t.slice(0,i).trim(), t.slice(i+2).trim()]; }
+function showReply(zh, en, typing, pron){
+  if(pron === undefined){ [en, pron] = splitReply(en || ""); }
+  replyOut.innerHTML = `<div class="reply-src">${esc(zh)}</div>${esc(en)}${typing && !pron ? '<span class="typing"></span>' : ""}` +
+    (pron ? `<div class="reply-pron">🔈 ${esc(pron).replace(/\n/g,"<br>")}${typing ? '<span class="typing"></span>' : ""}</div>` : "");
+}
 function renderHist(){
   $("#replyHist").innerHTML = replies.slice(-10).reverse().map((r,i) => `<div data-i="${replies.length-1-i}"><b>${esc(r.en)}</b>${esc(r.zh)}</div>`).join("");
 }
-$("#replyHist").addEventListener("click", e => { const d = e.target.closest("[data-i]"); if(!d) return; const r = replies[+d.dataset.i]; showReply(r.zh, r.en); replyOut.scrollTop = 0; });
+$("#replyHist").addEventListener("click", e => { const d = e.target.closest("[data-i]"); if(!d) return; const r = replies[+d.dataset.i]; showReply(r.zh, r.en, false, r.pron || ""); replyOut.scrollTop = 0; });
 async function sendReply(){
   const zh = replyIn.value.trim(); if(!zh) return;
   if(replyAbort) replyAbort.abort(); replyAbort = new AbortController();
   replyIn.value = ""; replyIn.blur();
   const recent = lines.slice(-12).map(l => l.en).join("\n");
   const g = glossary();
+  const rl = S.replyLang || "en", L = LANGS[rl] || LANGS.en;
+  const style = (STYLE[S.style] || STYLE.short).replace(/English/g, L.name);
+  const pronRule = rl === "ja"
+    ? `After the Japanese, write a line containing only @@ and then the full reading in romaji (Hepburn), with spaces between words, so a Chinese speaker who cannot read Japanese can say it aloud.`
+    : rl === "pl"
+    ? `After the Polish, write a line containing only @@ and then a simple pronunciation guide for each sentence: respell the Polish using English-style spelling with hyphens between syllables and the stressed syllable in CAPITALS (e.g. "DZEN-koo-yeh" for "Dziękuję"), so a Chinese speaker who cannot read Polish can say it aloud.`
+    : `Do not add anything after the English.`;
   const prompt =
-`You help a Taiwanese researcher speak at an English-language academic conference. They typed what they want to say in Chinese. Turn it into English they will read aloud word for word, in first person, as themselves.
-${STYLE[S.style] || STYLE.short}
+`You help a Taiwanese researcher speak at an academic conference. They typed what they want to say in Chinese. Turn it into ${L.name} they will read aloud word for word, in first person, as themselves.
+${style}${rl === "ja" ? " Use polite です/ます form." : ""}${rl === "pl" ? " Use the polite Pan/Pani form when addressing someone." : ""}
 Keep the meaning faithful; do not add claims they did not make. Use names and technical terms exactly as in the context.
 ${g ? "\n" + g + "\n" : ""}
 What was just said in the room (most recent last):
@@ -774,16 +832,18 @@ ${scriptText()}
 What they want to say (Chinese):
 ${zh}
 
-Reply with only the English to read aloud. No quotes, no explanations.`;
+Reply with only the ${L.name} to read aloud. No quotes, no explanations.
+${pronRule}`;
   showReply(zh, "", true);
   try{
-    const en = (await gemini(prompt, {model:S.modelReply || S.modelCap, stream:true, signal:replyAbort.signal, onText: t => showReply(zh, t, true)})).trim();
+    const full = (await gemini(prompt, {model:S.modelReply || S.modelCap, stream:true, signal:replyAbort.signal, onText: t => showReply(zh, t, true)})).trim();
+    const [en, pron] = splitReply(full);
     if(!en) throw new ApiError("沒有收到回覆");
-    showReply(zh, en);
-    replies.push({zh, en}); replies = replies.slice(-40); store.set("replies", replies); renderHist();
+    showReply(zh, en, false, pron);
+    replies.push({zh, en, pron, lang:rl}); replies = replies.slice(-40); store.set("replies", replies); renderHist();
   }catch(e){
     if(e.name === "AbortError") return;
-    replyOut.innerHTML = `<div class="reply-src">${esc(zh)}</div><span style="color:var(--rec);font-size:16px;font-weight:400">沒有產生英文：${esc(e.message || "")}</span>`;
+    replyOut.innerHTML = `<div class="reply-src">${esc(zh)}</div><span style="color:var(--rec);font-size:16px;font-weight:400">沒有產生外語：${esc(e.message || "")}</span>`;
     replyIn.value = zh;
   }
 }
@@ -794,8 +854,11 @@ $("#copyReply").addEventListener("click", async () => { const r = replies[replie
 $("#speakBtn").addEventListener("click", () => {
   const r = replies[replies.length-1]; if(!r || !window.speechSynthesis) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(r.en); u.lang = "en-US"; u.rate = 0.9;
-  const v = speechSynthesis.getVoices().find(v => /en-US/.test(v.lang) && /Samantha|Ava|Allison|Google/.test(v.name)); if(v) u.voice = v;
+  const tts = (LANGS[r.lang || "en"] || LANGS.en).tts;
+  const u = new SpeechSynthesisUtterance(r.en); u.lang = tts; u.rate = 0.85;
+  const vs = speechSynthesis.getVoices().filter(v => v.lang.replace("_","-").startsWith(tts.slice(0,2)));
+  const v = vs.find(v => /Samantha|Ava|Allison|Zosia|Kyoko|O-ren|Google/.test(v.name)) || vs[0]; if(v) u.voice = v;
+  else toast("這支手機沒有" + (LANGS[r.lang||"en"]||LANGS.en).zh + "語音，可到 設定→輔助使用→語音內容→聲音 下載");
   speechSynthesis.speak(u);
 });
 
@@ -819,6 +882,7 @@ function renderScript(){
       if(/^#\s/.test(t)){ if(p){ html += `<p>${p}</p>`; p = ""; } html += `<h3>${hl(t.replace(/^#\s*/, ""))}</h3>`; continue; }
       if(/^[(（].*[)）]$/.test(t)) p += `<span class="l-note">${hl(t)}</span>`;
       else if(/^Q[:：]/i.test(t)) p += `<span class="l-q">${hl(t)}</span>`;
+      else if(/[\u3040-\u30ff]/.test(t)) p += `<span class="l-en">${hl(t)}</span>`;
       else if(hasCJK(t) && (t.match(/[㐀-鿿]/g) || []).length > t.length * .2) p += `<span class="l-zh">${hl(t)}</span>`;
       else p += `<span class="l-en">${hl(t)}</span>`;
     }
@@ -862,10 +926,11 @@ $("#pairBtn").addEventListener("click", async () => {
   const b = $("#pairBtn"); b.disabled = true; b.textContent = "補對照中…";
   const g = glossary();
   const prompt =
-`Below is a bilingual speaking script (English + Traditional Chinese, Taiwan). Paragraphs are separated by a blank line.
-For each English-only line, add its Traditional Chinese (Taiwan) translation on the line directly below it.
-For each Chinese-only line, add a short, natural, easy-to-say English version on the line directly ABOVE it.
-If an English line starts with "Q:", its Chinese pair starts with "問：". Leave headings (lines starting with "#") and notes in parentheses unchanged.
+`Below is a bilingual speaking script: Traditional Chinese (Taiwan) paired with a foreign language (English, Polish or Japanese). Paragraphs are separated by a blank line.
+Note: Japanese lines contain kana; treat them as foreign, not Chinese.
+For each foreign-language line that has no Chinese line under it, add its Traditional Chinese (Taiwan) translation on the line directly below it.
+For each Chinese-only line, add a short, natural, easy-to-say ${(LANGS[S.replyLang||"en"]||LANGS.en).name} version on the line directly ABOVE it.
+If a foreign line starts with "Q:", its Chinese pair starts with "問：". Leave headings (lines starting with "#") and notes in parentheses unchanged.
 Do not change, reorder or remove any existing line. Keep names and technical terms as written.
 ${g ? g + "\n" : ""}
 Return the complete script in the same plain-text format and nothing else.
@@ -912,7 +977,7 @@ $("#saveSw").addEventListener("change", e => {
 
 /* ================= settings ================= */
 function loadForm(){
-  $("#keyIn").value = S.key; $("#rpmIn").value = S.rpm; $("#langSel").value = S.lang;
+  $("#keyIn").value = S.key; $("#rpmIn").value = S.rpm; $$(".langSel").forEach(x => x.value = S.lang); $("#replyLangSel").value = S.replyLang || "en";
   $("#partialSw").checked = S.partial; $("#recAudioSw").checked = S.recAudio; $("#saveSw").checked = S.saving;
   $("#setName").value = S.name; $("#setTerms").value = S.terms; $("#setAgenda").value = S.agenda; $("#styleSel").value = S.style;
   $("#keyBadge").innerHTML = S.key ? "" : '<span class="badge">尚未設定</span>';
@@ -939,7 +1004,13 @@ $("#keySave").addEventListener("click", async () => {
 $("#modelCap").addEventListener("change", e => { S.modelCap = e.target.value; saveSettings(); });
 $("#modelReply").addEventListener("change", e => { S.modelReply = e.target.value; saveSettings(); });
 $("#rpmIn").addEventListener("change", e => { S.rpm = Math.max(2, Math.min(60, +e.target.value || 12)); e.target.value = S.rpm; saveSettings(); });
-$("#langSel").addEventListener("change", e => { S.lang = e.target.value; saveSettings(); if(rec && listening) try{ rec.stop(); }catch(_){} });
+$$(".langSel").forEach(sel => sel.addEventListener("change", e => {
+  S.lang = e.target.value; saveSettings();
+  $$(".langSel").forEach(x => x.value = S.lang);
+  toast("對方的語言：" + (LANGS[srcKey()]||LANGS.en).zh);
+  if(rec && listening){ draining = true; try{ rec.abort(); }catch(_){} }   // restarts with the new language
+}));
+$("#replyLangSel").addEventListener("change", e => { S.replyLang = e.target.value; saveSettings(); });
 $("#partialSw").addEventListener("change", e => { S.partial = e.target.checked; saveSettings(); });
 $("#recAudioSw").addEventListener("change", e => { S.recAudio = e.target.checked; saveSettings(); if(wantListen){ if(S.recAudio) startAudioRec(); else stopAudioRec(); } });
 $("#setSave").addEventListener("click", () => { S.name = $("#setName").value; S.terms = $("#setTerms").value; S.agenda = $("#setAgenda").value; saveSettings(); toast("已儲存"); });
@@ -955,7 +1026,7 @@ window.addEventListener("beforeunload", e => { if(audioClips.length || (mediaRec
 
 /* ================= init ================= */
 applyView(); loadForm(); renderCaptions(); renderHist(); renderSecTabs(); renderScript(); updateLogInfo(); updateListenBtn();
-if(replies.length){ const r = replies[replies.length-1]; showReply(r.zh, r.en); }
+if(replies.length){ const r = replies[replies.length-1]; showReply(r.zh, r.en, false, r.pron || ""); }
 if(!SR) setStatus("warn", "此瀏覽器無語音辨識，請用 Safari");
 else if(!S.key) setStatus("warn", "先到設定貼 API key");
 })();
