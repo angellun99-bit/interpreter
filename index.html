@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="口譯小幫手">
+<meta name="theme-color" content="#15171a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>會議口譯小幫手</title>
+<style>
+:root{
+  --bg:#15171a; --panel:#1d2024; --panel2:#262a30; --line:#31363d;
+  --text:#eceef1; --muted:#8d959e; --zh:#e8c172; --accent:#4f8fe6; --rec:#e5675f; --ok:#58b37a;
+  --fs:19px;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);overscroll-behavior:none;
+  font-family:-apple-system,system-ui,"PingFang TC","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);
+  border-radius:10px;padding:8px 12px;font-size:15px;white-space:nowrap;cursor:pointer}
+button.on{background:#2c3d55;border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.45}
+textarea,input,select{font:inherit;font-size:16px;color:var(--text);background:#111316;border:1px solid var(--line);
+  border-radius:10px;padding:10px 11px;width:100%}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--accent)}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:var(--st)}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+header .title{font-weight:600;font-size:16px}
+.status{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#555;flex:none}
+.dot.live{background:var(--rec);animation:pulse 1.2s infinite}
+.dot.warn{background:#d9a03a}
+@keyframes pulse{50%{opacity:.3}}
+.spacer{flex:1}
+.ib{padding:6px 10px;font-size:14px}
+.view{flex:1;min-height:0;display:none;flex-direction:column}
+.view.show{display:flex}
+.bar{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 14px;flex:1;min-height:0}
+/* captions */
+.cap{margin:0 0 16px;font-size:var(--fs);line-height:1.45}
+.cap .en{color:var(--text)}
+.cap .zh{color:var(--zh);font-size:calc(var(--fs) * .95);margin-top:3px}
+.cap .t{color:var(--muted);font-size:11px;margin-right:6px;font-variant-numeric:tabular-nums}
+.cap.live .en{color:#aeb6bf}
+.cap.live .zh{opacity:.7}
+.zhonly .cap .en{display:none}
+.zhonly .cap .zh{color:var(--text);font-size:calc(var(--fs) * 1.05)}
+.seg{font-size:13px;color:var(--accent);border-top:1px dashed var(--line);padding-top:6px;margin:4px 0 14px}
+.empty{color:var(--muted);font-size:15px;line-height:1.75}
+.jump{position:absolute;right:14px;bottom:calc(150px + var(--sb));display:none;border-radius:20px;background:var(--accent);border:0;color:#fff;padding:6px 12px;font-size:13px}
+.listenWrap{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.bigbtn{flex:1;padding:14px;font-size:18px;font-weight:600;border-radius:14px}
+.bigbtn.live{background:var(--rec);border-color:var(--rec);color:#fff}
+.resume{display:none;margin:0 12px 8px;padding:12px;border-radius:12px;background:#4a3a1a;border:1px solid #d9a03a;color:#ffe2a6;text-align:center;font-size:15px}
+/* reply */
+.reply-out{flex:1;overflow:auto;padding:16px;font-size:calc(var(--fs) * 1.45);line-height:1.4;font-weight:600}
+.reply-src{font-size:14px;color:var(--muted);font-weight:400;margin-bottom:8px}
+.reply-in{padding:8px 10px;border-top:1px solid var(--line)}
+.reply-in .row{display:flex;gap:8px;align-items:flex-end}
+.reply-in textarea{resize:none}
+.hist{font-size:14px;color:var(--muted);max-height:30%;overflow:auto;border-top:1px solid var(--line)}
+.hist div{padding:8px 14px;border-bottom:1px solid var(--line)}
+.hist div b{display:block;color:var(--text);font-weight:500}
+/* script */
+.sc h3{font-size:calc(var(--fs) * 1.05);margin:0 0 8px}
+.sc p{margin:0 0 14px;font-size:var(--fs);line-height:1.45}
+.sc .l-en{display:block}
+.sc .l-zh{display:block;color:var(--zh);font-size:calc(var(--fs) * .9)}
+.sc .l-q{display:block;color:#7fb0f5;font-weight:600}
+.sc .l-note{display:block;color:var(--muted);font-size:calc(var(--fs) * .8)}
+.sc mark{background:#3a3520;color:inherit;border-radius:3px}
+#scriptEdit{flex:1;resize:none;font-size:15px;line-height:1.5}
+/* log */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h4{margin:0 0 6px;font-size:15px}
+.card p{margin:0 0 10px;color:var(--muted);font-size:14px;line-height:1.6}
+.card .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.sw span{font-size:15px}
+.sw input{width:auto;transform:scale(1.3)}
+.meter{height:8px;border-radius:4px;background:#111316;overflow:hidden;flex:1}
+.meter i{display:block;height:100%;width:0;background:var(--ok);transition:width .08s}
+.audios a{display:block;color:#8fb8f2;font-size:14px;padding:4px 0}
+/* tabbar */
+nav{display:flex;border-top:1px solid var(--line);padding-bottom:var(--sb);background:#121417}
+nav button{flex:1;border:0;border-radius:0;background:none;padding:10px 0 9px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .i{font-size:19px;line-height:1}
+nav button.on{color:var(--text);background:none}
+.toast{position:fixed;left:50%;top:calc(60px + var(--st));transform:translateX(-50%);background:#2b3138;border:1px solid var(--line);
+  padding:9px 15px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:92vw;text-align:center}
+.toast.show{opacity:1}
+.typing::after{content:"▍";animation:pulse 1s infinite;color:var(--accent)}
+.badge{display:inline-block;font-size:11px;padding:1px 6px;border-radius:8px;background:#3a2626;color:#f0a39d;margin-left:4px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <span class="title">口譯小幫手</span>
+    <span class="status"><span class="dot" id="dot"></span><span id="statusText">待命</span></span>
+    <span class="spacer"></span>
+    <button class="ib" id="segBtn">新段落</button>
+  </header>
+
+  <!-- 字幕 -->
+  <section class="view show" id="v-cap" style="position:relative">
+    <div class="bar">
+      <button class="ib" id="zhOnlyBtn">只看中文</button>
+      <button class="ib fsDown">A−</button><button class="ib fsUp">A+</button>
+      <button class="ib" id="demoBtn">Demo</button>
+      <button class="ib" id="pasteBtn">手動輸入</button>
+      <button class="ib" id="clearBtn">清空</button>
+    </div>
+    <div class="scroll" id="capList"></div>
+    <button class="jump" id="jumpBtn">↓ 最新</button>
+    <div id="pasteWrap" style="display:none;padding:8px 10px;border-top:1px solid var(--line)">
+      <input id="pasteEn" placeholder="輸入或貼上英文，按「換行」翻譯" enterkeyhint="send">
+    </div>
+    <div class="resume" id="resumeBox">聆聽中斷了，點這裡繼續</div>
+    <div class="listenWrap">
+      <button class="bigbtn primary" id="listenBtn">🎙 開始聆聽</button>
+    </div>
+  </section>
+
+  <!-- 回覆 -->
+  <section class="view" id="v-reply">
+    <div class="bar">
+      <button class="ib fsDown">A−</button><button class="ib fsUp">A+</button>
+      <button class="ib" id="speakBtn">🔊 唸給我聽</button>
+      <button class="ib" id="copyReply">複製</button>
+      <span class="spacer"></span>
+      <select id="styleSel" style="width:auto;padding:6px 8px;font-size:14px">
+        <option value="short">短句好唸</option>
+        <option value="natural">自然口語</option>
+        <option value="formal">正式學術</option>
+      </select>
+    </div>
+    <div class="reply-out" id="replyOut"><span class="empty" style="font-weight:400">打中文、按送出，大字英文會出現在這裡，照著唸。<br>它會參考剛剛會議在講什麼、你的講稿和專有名詞。<br>不確定怎麼發音，按「🔊 唸給我聽」。</span></div>
+    <div class="hist" id="replyHist"></div>
+    <div class="reply-in">
+      <div class="row">
+        <textarea id="replyIn" rows="2" placeholder="想說什麼，用中文打…" enterkeyhint="send"></textarea>
+        <button class="primary" id="replySend" style="padding:12px 14px">送出</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 講稿 -->
+  <section class="view" id="v-script">
+    <div class="bar" id="secTabs"></div>
+    <div class="bar">
+      <button class="ib" id="editBtn">編輯</button>
+      <button class="ib" id="pairBtn">補對照</button>
+      <button class="ib fsDown">A−</button><button class="ib fsUp">A+</button>
+      <button class="ib" id="addSecBtn">＋分頁</button>
+      <button class="ib" id="delSecBtn">刪分頁</button>
+    </div>
+    <div class="bar"><input id="scriptFind" placeholder="搜尋講稿…" style="padding:7px 10px"></div>
+    <div class="scroll sc" id="scriptView"></div>
+    <div id="scriptEditWrap" style="display:none;flex:1;min-height:0;flex-direction:column;padding:10px">
+      <textarea id="scriptEdit"></textarea>
+      <div class="empty" style="font-size:12px;margin-top:6px;line-height:1.5">空一行分段；中英各一行即為對照，只寫一種也行，按「補對照」補上另一半。「# 」小標、「Q:」問題、「( )」備忘。</div>
+    </div>
+  </section>
+
+  <!-- 記錄與設定 -->
+  <section class="view" id="v-more">
+    <div class="scroll">
+      <div class="card">
+        <h4>Gemini API key <span id="keyBadge"></span></h4>
+        <p>翻譯靠 Gemini。到 Google AI Studio（aistudio.google.com）按「Get API key」免費申請，貼在這裡。只存在這支手機。</p>
+        <input id="keyIn" type="password" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="row" style="margin-top:8px">
+          <button class="primary" id="keySave">儲存並測試</button>
+          <button id="keyShow">顯示</button>
+        </div>
+        <label>字幕翻譯模型（越快越好）</label>
+        <select id="modelCap"></select>
+        <label>回覆／補對照模型</label>
+        <select id="modelReply"></select>
+        <label>每分鐘最多呼叫幾次（免費額度有限，被擋就調低）</label>
+        <input id="rpmIn" type="number" min="2" max="60" inputmode="numeric">
+      </div>
+
+      <div class="card">
+        <h4>收音</h4>
+        <p>用手機麥克風（有接外接麥克風或 AirPods 就用那支）。在會場把手機朝向講者、放近一點。聆聽時螢幕會保持亮著；<b>切到別的 App 或鎖定螢幕，iPhone 會停止收音</b>。</p>
+        <label>講者的英文口音</label>
+        <select id="langSel">
+          <option value="en-US">美式 en-US</option>
+          <option value="en-GB">英式 en-GB</option>
+          <option value="en-AU">澳洲 en-AU</option>
+          <option value="en-IN">印度 en-IN</option>
+          <option value="en-SG">新加坡 en-SG</option>
+        </select>
+        <div class="sw"><span>長句講到一半先翻</span><input type="checkbox" id="partialSw"></div>
+        <div class="sw"><span>同時錄音（實驗功能）</span><input type="checkbox" id="recAudioSw"></div>
+        <p style="font-size:13px;margin:0">錄音和辨識分開：網路斷了錄音照常。少數 iPhone 同時錄音會讓辨識變差，遇到就關掉。</p>
+        <label>麥克風檢查（6 秒）</label>
+        <div class="row"><button id="micTest">開始檢查</button><div class="meter"><i id="meterBar"></i></div></div>
+        <p id="micResult" style="margin:8px 0 0"></p>
+      </div>
+
+      <div class="card">
+        <h4>逐字稿與錄音</h4>
+        <div class="sw"><span>把逐字稿存在這支手機</span><input type="checkbox" id="saveSw"></div>
+        <p id="logInfo" style="margin:4px 0 10px"></p>
+        <label>匯出範圍</label>
+        <select id="expScope"></select>
+        <div class="row" style="margin-top:8px">
+          <button class="primary" id="expShare">分享／存檔</button>
+          <button id="expCopy">複製文字</button>
+        </div>
+        <div class="audios" id="audioList" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <h4>會議資料</h4>
+        <label>你的名字／身分</label>
+        <input id="setName" placeholder="例：Zaious，來自台灣的獨立研究者">
+        <label>專有名詞（每行一個，翻譯照這些寫）</label>
+        <textarea id="setTerms" rows="3" placeholder="JCDL 2026&#10;OwnVoice Meet"></textarea>
+        <label>議程（每行一場，「新段落」依序命名）</label>
+        <textarea id="setAgenda" rows="4" placeholder="09:00 Keynote&#10;10:30 Session 2"></textarea>
+        <div class="row" style="margin-top:10px"><button class="primary" id="setSave">儲存</button></div>
+      </div>
+
+      <div class="card">
+        <h4>加到主畫面</h4>
+        <p>在 Safari 按下方「分享」→「加入主畫面」，之後就像 App 一樣全螢幕打開。建議到「設定 → 螢幕顯示與亮度 → 自動鎖定」暫時改成「永不」，當作保險。</p>
+      </div>
+    </div>
+  </section>
+
+  <nav>
+    <button data-v="v-cap" class="on"><span class="i">💬</span>字幕</button>
+    <button data-v="v-reply"><span class="i">✍️</span>回覆</button>
+    <button data-v="v-script"><span class="i">📄</span>講稿</button>
+    <button data-v="v-more"><span class="i">⚙️</span>記錄・設定</button>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("ovm:"+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("ovm:"+k, JSON.stringify(v)); }catch(e){ toast("手機儲存空間不足，逐字稿可能沒存到"); } }
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const hhmmss = t => new Date(t).toTimeString().slice(0,8);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let toastT;
+function toast(msg, ms=2800){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),ms); }
+
+/* ================= state ================= */
+const S = Object.assign({
+  key:"", modelCap:"", modelReply:"", rpm:12, lang:"en-US", partial:true, recAudio:false,
+  name:"", terms:"", agenda:"", style:"short", fs:19, zhOnly:false, saving:true
+}, store.get("settings", {}));
+let lines = S.saving ? store.get("lines", []) : [];
+let segments = S.saving ? store.get("segments", []) : [];
+let replies = store.get("replies", []);
+const DEFAULT_SCRIPT = {
+  order:["自我介紹","Q&A","備忘"],
+  data:{
+    "自我介紹":"# 自我介紹\n( 每段結束停半拍 )\n\nHi, I'm ___, from Taiwan.\n大家好，我是 ___，來自台灣。\n\n我的研究是關於 ___。",
+    "Q&A":"# Q&A\n\nQ: Could you tell us more about your method?\n問：可以多說一點你的方法嗎？\n\n我們先蒐集資料，再人工檢查。",
+    "備忘":"# 備忘\n\n講慢一點，句子短一點。\nCould you say that again, please?\nSorry, could you speak a little slower?"
+  }
+};
+let script = store.get("script", DEFAULT_SCRIPT);
+let curSec = script.order[0];
+function saveSettings(){ store.set("settings", S); }
+let plT;
+function persistLines(){
+  if(!S.saving) return;
+  clearTimeout(plT);
+  plT = setTimeout(() => { store.set("lines", lines.map(({t,en,zh}) => ({t,en,zh}))); store.set("segments", segments); updateLogInfo(); }, 400);
+}
+
+/* ================= Gemini ================= */
+const API = "https://generativelanguage.googleapis.com/v1beta";
+let lastCalls = [];               // timestamps for rate limiting
+let cooldownUntil = 0;
+async function rateGate(){
+  for(;;){
+    const now = Date.now();
+    lastCalls = lastCalls.filter(t => now - t < 60000);
+    if(now < cooldownUntil){ await sleep(cooldownUntil - now); continue; }
+    if(lastCalls.length < S.rpm){ lastCalls.push(now); return; }
+    await sleep(60000 - (now - lastCalls[0]) + 50);
+  }
+}
+class ApiError extends Error{ constructor(msg, status){ super(msg); this.status = status; } }
+async function gemini(prompt, {model, json=false, stream=false, onText, signal, retries=2} = {}){
+  if(!S.key) throw new ApiError("還沒設定 Gemini API key（到「記錄・設定」）", 0);
+  model = model || S.modelCap || "gemini-3.5-flash-lite";
+  const body = { contents:[{role:"user", parts:[{text:prompt}]}], generationConfig:{ temperature:0.3 } };
+  if(json) body.generationConfig.responseMimeType = "application/json";
+  for(let attempt=0;;attempt++){
+    await rateGate();
+    let res;
+    try{
+      res = await fetch(`${API}/models/${encodeURIComponent(model)}:${stream ? "streamGenerateContent?alt=sse" : "generateContent"}`, {
+        method:"POST", signal,
+        headers:{"Content-Type":"application/json","x-goog-api-key":S.key},
+        body: JSON.stringify(body)
+      });
+    }catch(e){
+      if(e.name === "AbortError") throw e;
+      if(attempt < retries){ setNet(false); await sleep(2000 * (attempt+1)); continue; }
+      setNet(false); throw new ApiError("網路連不上", -1);
+    }
+    setNet(true);
+    if(res.status === 429 || res.status === 503){
+      cooldownUntil = Date.now() + (res.status === 429 ? 15000 : 4000);
+      if(res.status === 429) toast("Gemini 免費額度暫時用完，等 15 秒（可到設定調低每分鐘次數）");
+      if(attempt < retries) continue;
+      throw new ApiError(res.status === 429 ? "額度用完" : "伺服器忙", res.status);
+    }
+    if(!res.ok){
+      let msg = "錯誤 " + res.status;
+      try{ const j = await res.json(); msg = (j.error && j.error.message) || msg; }catch(e){}
+      if(res.status === 400 && /API key/i.test(msg)) msg = "API key 不正確";
+      if(res.status === 404) msg = "找不到模型 " + model + "，請到設定重新選擇";
+      throw new ApiError(msg, res.status);
+    }
+    if(!stream){
+      const j = await res.json();
+      return textOf(j);
+    }
+    // SSE streaming
+    const reader = res.body.getReader(); const dec = new TextDecoder();
+    let buf = "", text = "";
+    for(;;){
+      const {value, done} = await reader.read(); if(done) break;
+      buf += dec.decode(value, {stream:true});
+      let i;
+      while((i = buf.indexOf("\n")) >= 0){
+        const ln = buf.slice(0, i).trim(); buf = buf.slice(i+1);
+        if(!ln.startsWith("data:")) continue;
+        try{ text += textOf(JSON.parse(ln.slice(5))); onText && onText(text); }catch(e){}
+      }
+    }
+    return text;
+  }
+}
+function textOf(j){
+  const c = j && j.candidates && j.candidates[0];
+  if(!c || !c.content || !c.content.parts) return "";
+  return c.content.parts.filter(p => !p.thought).map(p => p.text || "").join("");
+}
+async function loadModels(){
+  if(!S.key) return [];
+  const res = await fetch(`${API}/models?pageSize=200`, {headers:{"x-goog-api-key":S.key}});
+  if(!res.ok){
+    let msg = "錯誤 " + res.status; try{ const j = await res.json(); msg = (j.error && j.error.message) || msg; }catch(e){}
+    throw new ApiError(/API key/i.test(msg) ? "API key 不正確" : msg, res.status);
+  }
+  const j = await res.json();
+  return (j.models || [])
+    .filter(m => (m.supportedGenerationMethods||[]).includes("generateContent"))
+    .map(m => m.name.replace(/^models\//, ""))
+    .filter(n => /^gemini-[\d.]+-flash/.test(n) && !/(image|tts|audio|live|embedding|thinking|exp)/.test(n));
+}
+function verKey(n){ const m = n.match(/gemini-([\d.]+)/); return m ? parseFloat(m[1]) : 0; }
+function pickModels(list){
+  const stable = list.filter(n => !/preview/.test(n));
+  const pool = stable.length ? stable : list;
+  const lite = pool.filter(n => /lite/.test(n)).sort((a,b) => verKey(b)-verKey(a));
+  const full = pool.filter(n => !/lite/.test(n)).sort((a,b) => verKey(b)-verKey(a));
+  return { cap: lite[0] || full[0] || "", reply: full[0] || lite[0] || "" };
+}
+function fillModelSelects(list){
+  const opts = list.slice().sort((a,b) => verKey(b)-verKey(a)).map(n => `<option>${esc(n)}</option>`).join("");
+  for(const [id, k] of [["#modelCap","modelCap"],["#modelReply","modelReply"]]){
+    const sel = $(id); sel.innerHTML = opts || `<option value="">（先儲存 API key）</option>`;
+    if(S[k] && !list.includes(S[k])) sel.insertAdjacentHTML("afterbegin", `<option>${esc(S[k])}</option>`);
+    sel.value = S[k] || "";
+  }
+}
+function setNet(ok){
+  netOk = ok;
+  if(!ok) setStatus(listening ? "warn" : "", listening ? "網路斷了，只能先錄音" : "網路連不上");
+  else if(listening) setStatus("live", "聆聽中");
+}
+let netOk = true;
+window.addEventListener("online", () => setNet(true));
+window.addEventListener("offline", () => setNet(false));
+
+function glossary(){
+  const p = [];
+  if(S.name.trim()) p.push("The user: " + S.name.trim());
+  if(S.terms.trim()) p.push("Names and terms to keep exactly as written:\n" + S.terms.trim());
+  return p.join("\n");
+}
+function scriptText(max=3000){
+  const all = script.order.map(k => script.data[k]).join("\n\n");
+  return all.length > max ? all.slice(0, max) : all;
+}
+
+/* ================= caption translation (batched) ================= */
+const pending = [];   // line objects awaiting translation
+let trBusy = false;
+function queueTranslate(l){ pending.push(l); pumpTr(); }
+async function pumpTr(){
+  if(trBusy || !pending.length) return;
+  if(!S.key){ pending.splice(0).forEach(l => setZh(l, null, "（未設定 API key）")); return; }
+  trBusy = true;
+  const batch = pending.splice(0, 6);
+  const idx = lines.indexOf(batch[0]);
+  const ctx = lines.slice(Math.max(0, idx-3), Math.max(0, idx)).map(l => l.en);
+  const g = glossary();
+  const prompt =
+`You are a live interpreter at an academic conference. Translate each English line into natural Traditional Chinese as used in Taiwan (繁體中文，台灣用語).
+The lines come from speech recognition and may contain errors; translate the most likely intended meaning. Keep person names, product names and acronyms in English.
+${g ? g + "\n" : ""}${ctx.length ? "Previous lines for context (do not translate):\n" + ctx.join("\n") + "\n" : ""}
+Lines to translate (JSON array):
+${JSON.stringify(batch.map(l => l.en))}
+
+Return a JSON array of ${batch.length} strings, the translations in the same order.`;
+  try{
+    const out = await gemini(prompt, {model:S.modelCap, json:true});
+    let arr; try{ arr = JSON.parse(out); }catch(e){ arr = null; }
+    if(!Array.isArray(arr)) arr = batch.length === 1 ? [out.trim()] : [];
+    batch.forEach((l, i) => setZh(l, arr[i] ? String(arr[i]).trim() : null, arr[i] ? "" : "（翻譯失敗，點一下重試）"));
+  }catch(e){
+    batch.forEach(l => setZh(l, null, "（" + (e.message || "翻譯失敗") + "，點一下重試）"));
+  }finally{
+    trBusy = false;
+    if(pending.length) pumpTr();
+  }
+}
+function setZh(l, zh, err){
+  l.zh = zh || ""; l.err = !zh;
+  if(l._el){ const z = l._el.querySelector(".zh"); z.innerHTML = zh ? esc(zh) : `<span style="color:var(--muted)">${esc(err||"")}</span>`; }
+  persistLines();
+}
+let partialBusy = false, lastPartialCall = 0;
+async function translatePartial(text){
+  if(!S.partial || !S.key || partialBusy || !netOk) return;
+  if(Date.now() - lastPartialCall < 5000) return;
+  // only if we have spare quota
+  const used = lastCalls.filter(t => Date.now() - t < 60000).length;
+  if(used >= S.rpm - 2) return;
+  partialBusy = true; lastPartialCall = Date.now();
+  try{
+    const zh = await gemini(`Translate this unfinished spoken English into Traditional Chinese (Taiwan). Keep names in English. Reply with the translation only.\n\n${text}`, {model:S.modelCap, retries:0});
+    if(liveEl && liveText.startsWith(text.slice(0, 25))){ liveZh = zh.trim() + " …"; const z = liveEl.querySelector(".zh"); if(z) z.textContent = liveZh; }
+  }catch(e){} finally{ partialBusy = false; }
+}
+
+/* ================= captions UI ================= */
+const capList = $("#capList");
+const EMPTY_HTML = `<div class="empty" id="capEmpty">
+按下方「🎙 開始聆聽」，對方說的英文會即時出現，每句下面接著中文。<br><br>
+<b>第一次使用：</b>先到「⚙️ 記錄・設定」貼上 Gemini API key，並做一次麥克風檢查。<br>
+<b>在會場：</b>手機朝向講者或喇叭，螢幕保持亮著、停在這個 App。<br>
+想先看效果，按上方「Demo」。</div>`;
+let liveEl = null, liveText = "", liveZh = "";
+let follow = true;
+capList.addEventListener("scroll", () => {
+  follow = capList.scrollHeight - capList.scrollTop - capList.clientHeight < 60;
+  $("#jumpBtn").style.display = follow ? "none" : "block";
+});
+$("#jumpBtn").addEventListener("click", () => { follow = true; scrollDown(); });
+function scrollDown(){ if(follow) capList.scrollTop = capList.scrollHeight; }
+function lineEl(l){
+  const d = document.createElement("div"); d.className = "cap";
+  d.innerHTML = `<div class="en"><span class="t">${hhmmss(l.t)}</span>${esc(l.en)}</div><div class="zh">${l.zh ? esc(l.zh) : (l.err ? '<span style="color:var(--muted)">（點一下重新翻譯）</span>' : '<span class="typing"></span>')}</div>`;
+  d.addEventListener("click", () => { if(!l.zh){ l.err = false; d.querySelector(".zh").innerHTML = '<span class="typing"></span>'; queueTranslate(l); } });
+  l._el = d; return d;
+}
+function segEl(s){ const d = document.createElement("div"); d.className = "seg"; d.textContent = "── " + s.name + " · " + hhmmss(s.t); return d; }
+function renderCaptions(){
+  capList.innerHTML = "";
+  if(!lines.length && !segments.length){ capList.innerHTML = EMPTY_HTML; return; }
+  const items = [...lines.map(l => ({t:l.t, el:() => lineEl(l)})), ...segments.map(s => ({t:s.t-0.5, el:() => segEl(s)}))].sort((a,b) => a.t-b.t);
+  const frag = document.createDocumentFragment(); items.forEach(i => frag.appendChild(i.el())); capList.appendChild(frag);
+  follow = true; scrollDown();
+  lines.filter(l => !l.zh && !l.err).forEach(queueTranslate);
+}
+function insertEl(el){ const e = $("#capEmpty"); if(e) e.remove(); if(liveEl) capList.insertBefore(el, liveEl); else capList.appendChild(el); scrollDown(); }
+function showPartial(text){
+  const e = $("#capEmpty"); if(e) e.remove();
+  liveText = text;
+  if(!liveEl){ liveEl = document.createElement("div"); liveEl.className = "cap live"; capList.appendChild(liveEl); liveZh = ""; }
+  liveEl.innerHTML = `<div class="en">${esc(text)}</div><div class="zh">${esc(liveZh)}</div>`;
+  scrollDown();
+  if(text.split(/\s+/).length >= 14) translatePartial(text);
+}
+function clearPartial(){ if(liveEl){ liveEl.remove(); liveEl = null; } liveText = ""; liveZh = ""; }
+function addLine(en){
+  en = en.replace(/\s+/g, " ").trim(); if(!en) return;
+  if(!/[.?!]$/.test(en)) en += ".";
+  en = en.charAt(0).toUpperCase() + en.slice(1);
+  const l = {t: Date.now(), en, zh:""};
+  lines.push(l); insertEl(lineEl(l)); queueTranslate(l); persistLines();
+}
+
+/* ================= speech recognition ================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false, wantListen = false, wakeLock = null;
+let interim = "", lastChange = 0, silenceTimer = null, restartFails = 0, sessionStart = 0;
+const SILENCE_MS = 1300, MAX_WORDS = 40;
+
+function setStatus(kind, txt){ const d = $("#dot"); d.className = "dot" + (kind==="live" ? " live" : kind==="warn" ? " warn" : ""); $("#statusText").textContent = txt; }
+function updateListenBtn(){
+  const b = $("#listenBtn");
+  b.textContent = wantListen ? "■ 停止聆聽" : "🎙 開始聆聽";
+  b.classList.toggle("live", wantListen); b.classList.toggle("primary", !wantListen);
+}
+function newRec(){
+  const r = new SR();
+  r.lang = S.lang; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  r.onstart = () => { listening = true; restartFails = 0; sessionStart = Date.now(); $("#resumeBox").style.display = "none"; if(netOk) setStatus("live", "聆聽中"); };
+  r.onresult = ev => {
+    if(draining) return;
+    // iOS keeps everything in one growing result list; rebuild the full text of this session
+    let finalText = "", inter = "";
+    for(let i = 0; i < ev.results.length; i++){
+      const t = ev.results[i][0].transcript;
+      if(ev.results[i].isFinal) finalText += t + " "; else inter += t + " ";
+    }
+    const full = (finalText + inter).replace(/\s+/g, " ").trim();
+    const fresh = full.slice(committedLen).trim();
+    if(fresh !== interim){ interim = fresh; lastChange = Date.now(); }
+    if(interim) showPartial(interim);
+    armSilence();
+    if(interim.split(/\s+/).length >= MAX_WORDS) commit(true);
+  };
+  r.onerror = ev => {
+    if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+      wantListen = false; updateListenBtn();
+      toast("沒有麥克風或語音辨識權限：到 iPhone 設定 → Safari → 麥克風／語音辨識 允許", 5000);
+      setStatus("", "沒有權限");
+    }else if(ev.error === "network"){ setNet(false); }
+    else if(ev.error === "audio-capture"){ toast("麥克風被其他 App 佔用"); }
+    // no-speech / aborted: handled by onend restart
+  };
+  r.onend = () => {
+    if(r !== rec) return;
+    listening = false;
+    if(interim && !draining) commit(false);
+    draining = false; committedLen = 0; interim = "";
+    if(wantListen) restart();
+    else{ setStatus("", "待命"); clearPartial(); }
+  };
+  return r;
+}
+let committedLen = 0, draining = false, recGen = 0;
+function commit(cut){
+  clearTimeout(silenceTimer);
+  const text = interim; interim = "";
+  clearPartial();
+  if(text) addLine(text);
+  // tell the recognizer to start a fresh session so iOS doesn't keep growing the same result
+  if(rec && listening){ draining = true; try{ rec.stop(); }catch(e){ draining = false; } }
+}
+function armSilence(){
+  clearTimeout(silenceTimer);
+  silenceTimer = setTimeout(() => { if(interim && Date.now() - lastChange >= SILENCE_MS - 50) commit(false); }, SILENCE_MS);
+}
+async function restart(){
+  if(!wantListen) return;
+  await sleep(restartFails ? Math.min(3000, 400 * restartFails) : 120);
+  if(!wantListen) return;
+  const gen = ++recGen;
+  try{ rec = newRec(); rec.start(); }
+  catch(e){
+    restartFails++;
+    if(restartFails > 4){ askTap(); return; }
+    restart(); return;
+  }
+  // if it hasn't started within 3 s, try again; after a few tries ask for a tap (iOS sometimes needs one)
+  setTimeout(() => {
+    if(gen !== recGen || !wantListen || listening) return;
+    restartFails++;
+    const old = rec; rec = null; try{ old.abort(); }catch(e){}
+    if(restartFails > 3) askTap(); else restart();
+  }, 3000);
+}
+function askTap(){ $("#resumeBox").style.display = "block"; setStatus("warn", "已暫停，點一下繼續"); }
+async function startListening(){
+  recGen++;
+  if(!SR){ toast("這個瀏覽器沒有語音辨識，請用 iPhone 的 Safari 開啟", 4500); return; }
+  if(!S.key) toast("還沒設定 API key：字幕會出現，但不會翻譯", 4000);
+  wantListen = true; updateListenBtn(); restartFails = 0;
+  try{ rec = newRec(); rec.start(); }catch(e){ toast("無法開始：" + e.message); wantListen = false; updateListenBtn(); return; }
+  keepAwake(true);
+  if(S.recAudio) startAudioRec();
+}
+function stopListening(){
+  wantListen = false; updateListenBtn();
+  if(rec){ try{ rec.stop(); }catch(e){} }
+  $("#resumeBox").style.display = "none";
+  keepAwake(false);
+  stopAudioRec();
+}
+$("#listenBtn").addEventListener("click", () => wantListen ? stopListening() : startListening());
+$("#resumeBox").addEventListener("click", () => { restartFails = 0; recGen++; if(rec) try{ const o = rec; rec = null; o.abort(); }catch(e){} $("#resumeBox").style.display = "none"; try{ rec = newRec(); rec.start(); }catch(e){ toast("還是無法開始，請按停止再重新聆聽"); } });
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "visible"){
+    if(wantListen){ keepAwake(true); if(!listening){ $("#resumeBox").style.display = "block"; setStatus("warn", "回來了，點一下繼續聆聽"); } }
+  }
+});
+
+/* keep screen on */
+let fallbackVideo = null;
+async function keepAwake(on){
+  try{
+    if(on){
+      if("wakeLock" in navigator){ if(!wakeLock){ wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } }
+    }else if(wakeLock){ await wakeLock.release(); wakeLock = null; }
+  }catch(e){}
+}
+
+/* ================= audio recording (optional) ================= */
+let mediaStream = null, mediaRec = null, chunks = [], recStart = 0;
+const audioClips = [];   // {name, url, size}
+async function startAudioRec(){
+  if(!window.MediaRecorder){ toast("這支手機不支援錄音"); return; }
+  try{
+    mediaStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:true, autoGainControl:true}});
+    const mime = ["audio/mp4","audio/webm;codecs=opus","audio/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "";
+    mediaRec = new MediaRecorder(mediaStream, mime ? {mimeType:mime, audioBitsPerSecond:48000} : undefined);
+    chunks = []; recStart = Date.now();
+    mediaRec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+    mediaRec.onstop = () => {
+      if(!chunks.length) return;
+      const type = mediaRec.mimeType || "audio/mp4";
+      const blob = new Blob(chunks, {type});
+      const ext = /mp4/.test(type) ? "m4a" : "webm";
+      const d = new Date(recStart);
+      const name = `錄音-${d.toISOString().slice(0,10)}-${d.toTimeString().slice(0,5).replace(":","")}.${ext}`;
+      audioClips.push({name, url:URL.createObjectURL(blob), size:blob.size, blob});
+      renderAudio(); chunks = [];
+      toast("錄音已存好，到「記錄・設定」下載", 3500);
+    };
+    mediaRec.start(10000);
+  }catch(e){ toast("無法錄音：" + e.message); }
+}
+function stopAudioRec(){
+  try{ if(mediaRec && mediaRec.state !== "inactive") mediaRec.stop(); }catch(e){}
+  if(mediaStream){ mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+}
+function renderAudio(){
+  $("#audioList").innerHTML = audioClips.length
+    ? "<div style='font-size:13px;color:var(--muted)'>本次錄音（關掉 App 前請先存）：</div>" + audioClips.map((c,i) => `<a href="#" data-i="${i}">⬇ ${esc(c.name)}（${(c.size/1048576).toFixed(1)} MB）</a>`).join("")
+    : "";
+}
+$("#audioList").addEventListener("click", e => {
+  const i = e.target.dataset.i; if(i == null) return; e.preventDefault();
+  const c = audioClips[+i];
+  shareOrDownload(new File([c.blob], c.name, {type:c.blob.type}), c.url, c.name);
+});
+async function shareOrDownload(file, url, name){
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file], title:name}); return; }catch(e){ if(e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = url || URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* mic check */
+$("#micTest").addEventListener("click", async () => {
+  if(wantListen){ toast("先停止聆聽再檢查"); return; }
+  const b = $("#micTest"); b.disabled = true; $("#micResult").textContent = "請講者說話，或你自己正常音量說話…";
+  let stream;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC();
+    const src = ac.createMediaStreamSource(stream); const an = ac.createAnalyser(); an.fftSize = 1024; src.connect(an);
+    const buf = new Float32Array(an.fftSize); let peak = 0, sum = 0, n = 0; const t0 = performance.now();
+    await new Promise(res => {
+      (function tick(){
+        an.getFloatTimeDomainData(buf); let rms = 0; for(const v of buf) rms += v*v; rms = Math.sqrt(rms/buf.length);
+        const db = 20*Math.log10(rms + 1e-8); const pct = Math.max(0, Math.min(100, (db + 60) * 1.8));
+        $("#meterBar").style.width = pct + "%"; peak = Math.max(peak, db); sum += db; n++;
+        if(performance.now() - t0 < 6000) requestAnimationFrame(tick); else res();
+      })();
+    });
+    ac.close();
+    const r = peak > -20 ? ["音量足夠 👍", "var(--ok)"] : peak > -32 ? ["音量偏小：把手機靠近講者或喇叭，或接外接麥克風", "#d9a03a"] : ["幾乎收不到聲音：檢查麥克風權限，或換個位置", "var(--rec)"];
+    $("#micResult").innerHTML = `<span style="color:${r[1]}">${r[0]}</span>（最大 ${peak.toFixed(0)} dB）`;
+  }catch(e){ $("#micResult").textContent = "無法使用麥克風：" + e.message; }
+  finally{ if(stream) stream.getTracks().forEach(t => t.stop()); $("#meterBar").style.width = "0"; b.disabled = false; }
+});
+
+/* ================= caption toolbar ================= */
+function applyView(){
+  capList.classList.toggle("zhonly", S.zhOnly);
+  $("#zhOnlyBtn").classList.toggle("on", S.zhOnly);
+  document.documentElement.style.setProperty("--fs", S.fs + "px");
+}
+$("#zhOnlyBtn").addEventListener("click", () => { S.zhOnly = !S.zhOnly; applyView(); saveSettings(); });
+$$(".fsUp").forEach(b => b.addEventListener("click", () => { S.fs = Math.min(36, S.fs + 2); applyView(); saveSettings(); }));
+$$(".fsDown").forEach(b => b.addEventListener("click", () => { S.fs = Math.max(13, S.fs - 2); applyView(); saveSettings(); }));
+$("#pasteBtn").addEventListener("click", () => { const w = $("#pasteWrap"); const show = w.style.display === "none"; w.style.display = show ? "" : "none"; if(show) $("#pasteEn").focus(); });
+$("#pasteEn").addEventListener("keydown", e => { if(e.key === "Enter" && !e.isComposing){ e.preventDefault(); addLine(e.target.value); e.target.value = ""; } });
+const DEMO = [
+  "Welcome back. Our next speaker is a researcher from Taiwan.",
+  "Before we start, please make sure your phones are on silent mode.",
+  "We have about five minutes for questions after each talk, so please keep your questions short.",
+  "Could you tell us how you collected the data and who checked the results?"
+];
+let demoRunning = false;
+$("#demoBtn").addEventListener("click", async () => {
+  if(demoRunning) return; demoRunning = true;
+  for(const s of DEMO){
+    const w = s.split(" ");
+    for(let i = 1; i <= w.length; i++){ showPartial(w.slice(0,i).join(" ")); await sleep(150); }
+    clearPartial(); addLine(s); await sleep(900);
+  }
+  demoRunning = false;
+});
+$("#clearBtn").addEventListener("click", () => {
+  const b = $("#clearBtn");
+  if(!b.dataset.arm){ b.dataset.arm = 1; b.textContent = "確定清空？"; setTimeout(() => { delete b.dataset.arm; b.textContent = "清空"; }, 3000); return; }
+  delete b.dataset.arm; b.textContent = "清空";
+  lines = []; segments = []; store.set("lines", []); store.set("segments", []); renderCaptions(); updateLogInfo();
+});
+
+/* segments */
+$("#segBtn").addEventListener("click", () => {
+  const agenda = S.agenda.split("\n").map(s => s.trim()).filter(Boolean);
+  const s = {name: agenda[segments.length] || ("段落 " + (segments.length + 1)), t: Date.now()};
+  segments.push(s); insertEl(segEl(s)); persistLines(); toast("新段落：" + s.name);
+  if(wantListen && S.recAudio && mediaRec && mediaRec.state === "recording"){ stopAudioRec(); startAudioRec(); }
+});
+
+/* ================= reply ================= */
+const replyIn = $("#replyIn"), replyOut = $("#replyOut");
+let replyAbort = null;
+const STYLE = {
+  short: "Use short, simple sentences (max ~14 words each) with common words that are easy for a non-native speaker to pronounce. Avoid idioms.",
+  natural: "Use natural, friendly spoken English that is still easy to say aloud.",
+  formal: "Use polite, formal academic spoken English that is still clear and easy to say aloud."
+};
+function showReply(zh, en, typing){ replyOut.innerHTML = `<div class="reply-src">${esc(zh)}</div>${esc(en)}${typing ? '<span class="typing"></span>' : ""}`; }
+function renderHist(){
+  $("#replyHist").innerHTML = replies.slice(-10).reverse().map((r,i) => `<div data-i="${replies.length-1-i}"><b>${esc(r.en)}</b>${esc(r.zh)}</div>`).join("");
+}
+$("#replyHist").addEventListener("click", e => { const d = e.target.closest("[data-i]"); if(!d) return; const r = replies[+d.dataset.i]; showReply(r.zh, r.en); replyOut.scrollTop = 0; });
+async function sendReply(){
+  const zh = replyIn.value.trim(); if(!zh) return;
+  if(replyAbort) replyAbort.abort(); replyAbort = new AbortController();
+  replyIn.value = ""; replyIn.blur();
+  const recent = lines.slice(-12).map(l => l.en).join("\n");
+  const g = glossary();
+  const prompt =
+`You help a Taiwanese researcher speak at an English-language academic conference. They typed what they want to say in Chinese. Turn it into English they will read aloud word for word, in first person, as themselves.
+${STYLE[S.style] || STYLE.short}
+Keep the meaning faithful; do not add claims they did not make. Use names and technical terms exactly as in the context.
+${g ? "\n" + g + "\n" : ""}
+What was just said in the room (most recent last):
+${recent || "(nothing yet)"}
+
+Their prepared script and notes (for names, terms and facts):
+${scriptText()}
+
+What they want to say (Chinese):
+${zh}
+
+Reply with only the English to read aloud. No quotes, no explanations.`;
+  showReply(zh, "", true);
+  try{
+    const en = (await gemini(prompt, {model:S.modelReply || S.modelCap, stream:true, signal:replyAbort.signal, onText: t => showReply(zh, t, true)})).trim();
+    if(!en) throw new ApiError("沒有收到回覆");
+    showReply(zh, en);
+    replies.push({zh, en}); replies = replies.slice(-40); store.set("replies", replies); renderHist();
+  }catch(e){
+    if(e.name === "AbortError") return;
+    replyOut.innerHTML = `<div class="reply-src">${esc(zh)}</div><span style="color:var(--rec);font-size:16px;font-weight:400">沒有產生英文：${esc(e.message || "")}</span>`;
+    replyIn.value = zh;
+  }
+}
+$("#replySend").addEventListener("click", sendReply);
+replyIn.addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); sendReply(); } });
+$("#styleSel").addEventListener("change", e => { S.style = e.target.value; saveSettings(); });
+$("#copyReply").addEventListener("click", async () => { const r = replies[replies.length-1]; if(!r) return; try{ await navigator.clipboard.writeText(r.en); toast("已複製"); }catch(e){ toast("無法複製"); } });
+$("#speakBtn").addEventListener("click", () => {
+  const r = replies[replies.length-1]; if(!r || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(r.en); u.lang = "en-US"; u.rate = 0.9;
+  const v = speechSynthesis.getVoices().find(v => /en-US/.test(v.lang) && /Samantha|Ava|Allison|Google/.test(v.name)); if(v) u.voice = v;
+  speechSynthesis.speak(u);
+});
+
+/* ================= script ================= */
+let editing = false;
+const hasCJK = s => /[㐀-鿿]/.test(s);
+function renderSecTabs(){
+  $("#secTabs").innerHTML = script.order.map(k => `<button class="ib ${k===curSec?"on":""}" data-k="${esc(k)}">${esc(k)}</button>`).join("");
+}
+$("#secTabs").addEventListener("click", e => { const k = e.target.dataset.k; if(!k) return; if(editing) saveEdit(); curSec = k; renderSecTabs(); renderScript(); });
+function renderScript(){
+  if(editing){ $("#scriptEdit").value = script.data[curSec] || ""; return; }
+  const find = $("#scriptFind").value.trim();
+  const re = find ? new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi") : null;
+  const hl = s => { let h = esc(s); if(re) h = h.replace(re, m => `<mark>${m}</mark>`); return h; };
+  let html = "";
+  for(const b of (script.data[curSec] || "").split(/\n\s*\n/)){
+    let p = "";
+    for(const raw of b.split("\n")){
+      const t = raw.trim(); if(!t) continue;
+      if(/^#\s/.test(t)){ if(p){ html += `<p>${p}</p>`; p = ""; } html += `<h3>${hl(t.replace(/^#\s*/, ""))}</h3>`; continue; }
+      if(/^[(（].*[)）]$/.test(t)) p += `<span class="l-note">${hl(t)}</span>`;
+      else if(/^Q[:：]/i.test(t)) p += `<span class="l-q">${hl(t)}</span>`;
+      else if(hasCJK(t) && (t.match(/[㐀-鿿]/g) || []).length > t.length * .2) p += `<span class="l-zh">${hl(t)}</span>`;
+      else p += `<span class="l-en">${hl(t)}</span>`;
+    }
+    if(p) html += `<p>${p}</p>`;
+  }
+  $("#scriptView").innerHTML = html || `<div class="empty">這個分頁還是空的，按「編輯」貼上講稿。</div>`;
+  if(re){ const m = $("#scriptView mark"); if(m) m.scrollIntoView({block:"center"}); }
+}
+function saveEdit(){ script.data[curSec] = $("#scriptEdit").value; store.set("script", script); }
+$("#editBtn").addEventListener("click", () => {
+  if(editing){
+    saveEdit();
+    const m = (script.data[curSec] || "").match(/^#\s*(.+)/);
+    if(m){ const nn = m[1].trim().slice(0, 16); if(nn && nn !== curSec && script.data[nn] == null){ script.data[nn] = script.data[curSec]; delete script.data[curSec]; script.order = script.order.map(k => k === curSec ? nn : k); curSec = nn; store.set("script", script); renderSecTabs(); } }
+  }
+  editing = !editing;
+  $("#editBtn").textContent = editing ? "完成" : "編輯"; $("#editBtn").classList.toggle("on", editing);
+  $("#scriptView").style.display = editing ? "none" : "";
+  $("#scriptEditWrap").style.display = editing ? "flex" : "none";
+  renderScript();
+});
+$("#scriptEdit").addEventListener("input", () => { clearTimeout(window._se); window._se = setTimeout(saveEdit, 600); });
+$("#scriptFind").addEventListener("input", renderScript);
+$("#addSecBtn").addEventListener("click", () => {
+  let n = 1, name; do{ name = "分頁 " + n++; }while(script.data[name] != null);
+  script.order.push(name); script.data[name] = "# " + name + "\n\n"; curSec = name; store.set("script", script); renderSecTabs();
+  if(!editing) $("#editBtn").click(); else renderScript();
+  toast("改第一行「# 」後面的字，就是分頁名稱");
+});
+$("#delSecBtn").addEventListener("click", () => {
+  if(script.order.length <= 1) return toast("至少要留一個分頁");
+  const b = $("#delSecBtn");
+  if(!b.dataset.arm){ b.dataset.arm = 1; b.textContent = "確定刪除？"; setTimeout(() => { delete b.dataset.arm; b.textContent = "刪分頁"; }, 3000); return; }
+  delete b.dataset.arm; b.textContent = "刪分頁";
+  delete script.data[curSec]; script.order = script.order.filter(k => k !== curSec); curSec = script.order[0];
+  store.set("script", script); renderSecTabs(); renderScript();
+});
+$("#pairBtn").addEventListener("click", async () => {
+  if(editing) saveEdit();
+  const src = script.data[curSec] || ""; if(!src.trim()) return;
+  const b = $("#pairBtn"); b.disabled = true; b.textContent = "補對照中…";
+  const g = glossary();
+  const prompt =
+`Below is a bilingual speaking script (English + Traditional Chinese, Taiwan). Paragraphs are separated by a blank line.
+For each English-only line, add its Traditional Chinese (Taiwan) translation on the line directly below it.
+For each Chinese-only line, add a short, natural, easy-to-say English version on the line directly ABOVE it.
+If an English line starts with "Q:", its Chinese pair starts with "問：". Leave headings (lines starting with "#") and notes in parentheses unchanged.
+Do not change, reorder or remove any existing line. Keep names and technical terms as written.
+${g ? g + "\n" : ""}
+Return the complete script in the same plain-text format and nothing else.
+
+SCRIPT:
+${src}`;
+  try{
+    let out = (await gemini(prompt, {model:S.modelReply || S.modelCap})).trim().replace(/^```[a-z]*\n?|```$/g, "").trim();
+    if(out.length < src.trim().length * 0.8) throw new ApiError("回傳內容不完整，沒有套用");
+    script.data[curSec] = out; store.set("script", script); renderScript(); toast("已補上對照");
+  }catch(e){ toast("補對照失敗：" + e.message); }
+  finally{ b.disabled = false; b.textContent = "補對照"; }
+});
+
+/* ================= log / export ================= */
+function updateLogInfo(){
+  $("#logInfo").textContent = `目前 ${lines.length} 句、${segments.length} 個段落。` + (S.saving ? "已存在這支手機，關掉 App 也不會不見。" : "沒有存檔，關掉 App 就會消失。");
+  $("#expScope").innerHTML = `<option value="-1">整場（${lines.length} 句）</option>` + segments.map((s,i) => `<option value="${i}">${esc(s.name)}</option>`).join("");
+}
+function buildMd(si){
+  let from = 0, to = Infinity, title = "會議逐字稿";
+  if(si >= 0){ from = segments[si].t; to = segments[si+1] ? segments[si+1].t : Infinity; title = segments[si].name; }
+  const d = new Date(lines[0] ? lines[0].t : Date.now());
+  let out = `# ${title}\n\n日期：${d.toLocaleDateString("zh-TW")}\n\n`;
+  const segs = segments.slice(); let k = 0;
+  for(const l of lines){
+    if(l.t < from || l.t >= to) continue;
+    if(si < 0) while(k < segs.length && segs[k].t <= l.t){ out += `\n## ${segs[k].name}\n\n`; k++; }
+    out += `**[${hhmmss(l.t)}]** ${l.en}\n> ${l.zh || "（未翻譯）"}\n\n`;
+  }
+  return out;
+}
+$("#expCopy").addEventListener("click", async () => { try{ await navigator.clipboard.writeText(buildMd(+$("#expScope").value)); toast("已複製"); }catch(e){ toast("無法複製"); } });
+$("#expShare").addEventListener("click", () => {
+  const si = +$("#expScope").value;
+  const name = (si < 0 ? "逐字稿" : segments[si].name.replace(/[\\/:*?"<>|]+/g, "_")) + "-" + new Date().toISOString().slice(0,10) + ".md";
+  shareOrDownload(new File([buildMd(si)], name, {type:"text/markdown"}), null, name);
+});
+$("#saveSw").addEventListener("change", e => {
+  S.saving = e.target.checked; saveSettings();
+  if(S.saving){ persistLines(); toast("逐字稿會存在這支手機"); } else { store.set("lines", []); store.set("segments", []); toast("已停止儲存並刪除手機裡的副本（畫面上的還在）"); }
+  updateLogInfo();
+});
+
+/* ================= settings ================= */
+function loadForm(){
+  $("#keyIn").value = S.key; $("#rpmIn").value = S.rpm; $("#langSel").value = S.lang;
+  $("#partialSw").checked = S.partial; $("#recAudioSw").checked = S.recAudio; $("#saveSw").checked = S.saving;
+  $("#setName").value = S.name; $("#setTerms").value = S.terms; $("#setAgenda").value = S.agenda; $("#styleSel").value = S.style;
+  $("#keyBadge").innerHTML = S.key ? "" : '<span class="badge">尚未設定</span>';
+  fillModelSelects(store.get("models", []));
+}
+$("#keyShow").addEventListener("click", () => { const i = $("#keyIn"); i.type = i.type === "password" ? "text" : "password"; });
+$("#keySave").addEventListener("click", async () => {
+  S.key = $("#keyIn").value.trim(); saveSettings();
+  if(!S.key){ loadForm(); return; }
+  const b = $("#keySave"); b.disabled = true; b.textContent = "測試中…";
+  try{
+    const list = await loadModels();
+    if(!list.length) throw new ApiError("這把 key 看不到可用的 Flash 模型");
+    store.set("models", list);
+    const p = pickModels(list);
+    if(!S.modelCap || !list.includes(S.modelCap)) S.modelCap = p.cap;
+    if(!S.modelReply || !list.includes(S.modelReply)) S.modelReply = p.reply;
+    saveSettings(); loadForm(); if(!wantListen) setStatus("", "待命");
+    const zh = await gemini("Translate to Traditional Chinese (Taiwan), reply with translation only: Thank you for coming.", {model:S.modelCap, retries:0});
+    toast("✅ 可以用了！測試翻譯：" + zh.trim(), 4000);
+  }catch(e){ toast("❌ " + e.message, 5000); }
+  finally{ b.disabled = false; b.textContent = "儲存並測試"; }
+});
+$("#modelCap").addEventListener("change", e => { S.modelCap = e.target.value; saveSettings(); });
+$("#modelReply").addEventListener("change", e => { S.modelReply = e.target.value; saveSettings(); });
+$("#rpmIn").addEventListener("change", e => { S.rpm = Math.max(2, Math.min(60, +e.target.value || 12)); e.target.value = S.rpm; saveSettings(); });
+$("#langSel").addEventListener("change", e => { S.lang = e.target.value; saveSettings(); if(rec && listening) try{ rec.stop(); }catch(_){} });
+$("#partialSw").addEventListener("change", e => { S.partial = e.target.checked; saveSettings(); });
+$("#recAudioSw").addEventListener("change", e => { S.recAudio = e.target.checked; saveSettings(); if(wantListen){ if(S.recAudio) startAudioRec(); else stopAudioRec(); } });
+$("#setSave").addEventListener("click", () => { S.name = $("#setName").value; S.terms = $("#setTerms").value; S.agenda = $("#setAgenda").value; saveSettings(); toast("已儲存"); });
+
+/* ================= tabs ================= */
+$$("nav button").forEach(b => b.addEventListener("click", () => {
+  $$("nav button").forEach(x => x.classList.toggle("on", x === b));
+  $$(".view").forEach(v => v.classList.toggle("show", v.id === b.dataset.v));
+  if(b.dataset.v === "v-cap") scrollDown();
+  if(b.dataset.v === "v-more") updateLogInfo();
+}));
+window.addEventListener("beforeunload", e => { if(audioClips.length || (mediaRec && mediaRec.state === "recording")){ e.preventDefault(); e.returnValue = ""; } });
+
+/* ================= init ================= */
+applyView(); loadForm(); renderCaptions(); renderHist(); renderSecTabs(); renderScript(); updateLogInfo(); updateListenBtn();
+if(replies.length){ const r = replies[replies.length-1]; showReply(r.zh, r.en); }
+if(!SR) setStatus("warn", "此瀏覽器無語音辨識，請用 Safari");
+else if(!S.key) setStatus("warn", "先到設定貼 API key");
+})();
+</script>
+</body>
+</html>
