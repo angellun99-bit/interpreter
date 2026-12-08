@@ -608,11 +608,14 @@ function newRec(){
       if(ev.results[i].isFinal) finalText += t + " "; else inter += t + " ";
     }
     const full = (finalText + inter).replace(/\s+/g, " ").trim();
-    // keep one long session; only show the part after what we already turned into lines
-    const toks = srcKey() === "ja" ? Array.from(full.replace(/\s/g, "")) : full.split(" ").filter(Boolean);
-    lastTokCount = toks.length;
-    if(committedTok > toks.length) committedTok = toks.length;   // iOS revised earlier words
-    const fresh = toks.slice(committedTok).join(srcKey() === "ja" ? "" : " ").trim();
+    // keep one long session; only show the part after what we already turned into lines.
+    // iPhone rewrites or resets its running transcript after pauses, so find where the
+    // last committed words are in the new text instead of trusting a word count.
+    const ja = srcKey() === "ja";
+    const toks = ja ? Array.from(full.replace(/\s/g, "")) : full.split(" ").filter(Boolean);
+    lastToks = toks;
+    const start = findResume(toks, ja);
+    const fresh = toks.slice(start).join(ja ? "" : " ").trim();
     if(fresh !== interim){ interim = fresh; lastChange = Date.now(); }
     if(interim) showPartial(interim);
     armSilence();
@@ -638,13 +641,34 @@ function newRec(){
     if(r !== rec) return;
     listening = false;
     if(interim && !draining) commit(false);
-    draining = false; committedLen = 0; committedTok = 0; lastTokCount = 0; interim = "";
+    draining = false; committedLen = 0; committedTok = 0; lastTokCount = 0; commitTail = []; lastToks = []; interim = "";
     if(onEndWaiter){ const w = onEndWaiter; onEndWaiter = null; w(); }
     if(wantListen && !ttsHold) restart();
     else if(ttsHold){ setStatus("live", "🎧 唸給你聽中…"); }
     else{ setStatus("", "待命"); clearPartial(); }
   };
   return r;
+}
+const normTok = t => t.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+let commitTail = [], lastToks = [];
+function findResume(toks, ja){
+  if(!commitTail.length) return 0;
+  const n = toks.map(normTok);
+  const expect = committedTok;
+  // try the longest tail first, searching nearest to where we expect it
+  for(let k = Math.min(commitTail.length, ja ? 6 : 4); k >= (ja ? 3 : 2); k--){
+    const tail = commitTail.slice(-k);
+    let best = -1, bestDist = 1e9;
+    for(let p = k - 1; p < n.length; p++){
+      let ok = true;
+      for(let j = 0; j < k; j++){ if(n[p - k + 1 + j] !== tail[j]){ ok = false; break; } }
+      if(ok){ const d = Math.abs(p + 1 - expect); if(d < bestDist){ best = p + 1; bestDist = d; } }
+    }
+    if(best >= 0 && bestDist <= Math.max(12, expect * 0.5)) return best;
+  }
+  // not found: if the text got much shorter, iPhone started over -> everything is new
+  if(toks.length < expect * 0.7) { commitTail = []; committedTok = 0; return 0; }
+  return Math.min(expect, toks.length);
 }
 let committedLen = 0, committedTok = 0, lastTokCount = 0, draining = false, recGen = 0, ttsHold = false, onEndWaiter = null;
 function commit(cut){
@@ -653,7 +677,8 @@ function commit(cut){
   clearPartial();
   if(text) addLine(text);
   // don't stop the recognizer: iPhone often refuses to start it again without a tap
-  committedTok = lastTokCount;
+  committedTok = lastToks.length;
+  commitTail = lastToks.slice(-6).map(normTok);
 }
 function armSilence(){
   clearTimeout(silenceTimer);
