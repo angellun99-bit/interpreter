@@ -3,8 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="口譯小幫手">
 <meta name="theme-color" content="#15171a">
@@ -126,6 +124,7 @@ nav button.on{color:var(--text);background:none}
           <option value="pl-PL">波蘭語 Polski</option>
           <option value="ja-JP">日語 日本語</option>
       </select>
+      <button class="ib" id="hpBtn">🎧 耳機</button>
       <button class="ib" id="zhOnlyBtn">只看中文</button>
       <button class="ib fsDown">A−</button><button class="ib fsUp">A+</button>
       <button class="ib" id="demoBtn">Demo</button>
@@ -137,6 +136,7 @@ nav button.on{color:var(--text);background:none}
     <div id="pasteWrap" style="display:none;padding:8px 10px;border-top:1px solid var(--line)">
       <input id="pasteEn" placeholder="輸入或貼上對方說的話，按「換行」翻譯" enterkeyhint="send">
     </div>
+    <div class="resume" id="pwaBox" style="display:none;text-align:left;line-height:1.6"></div>
     <div class="resume" id="resumeBox">聆聽中斷了，點這裡繼續</div>
     <div class="listenWrap">
       <button class="bigbtn primary" id="listenBtn">🎙 開始聆聽</button>
@@ -148,6 +148,8 @@ nav button.on{color:var(--text);background:none}
     <div class="bar">
       <button class="ib fsDown">A−</button><button class="ib fsUp">A+</button>
       <button class="ib" id="speakBtn">🔊 唸給我聽</button>
+      <button class="ib" id="myVoiceBtn" style="display:none">🗣 用我的聲音說</button>
+      <button class="ib" id="earAgainBtn" style="display:none">🎧 再唸一次</button>
       <button class="ib" id="copyReply">複製</button>
       <span class="spacer"></span>
       <select id="replyLangSel" style="width:auto;padding:6px 8px;font-size:14px" aria-label="回覆語言">
@@ -256,8 +258,42 @@ nav button.on{color:var(--text);background:none}
       </div>
 
       <div class="card">
-        <h4>加到主畫面</h4>
-        <p>在 Safari 按下方「分享」→「加入主畫面」，之後就像 App 一樣全螢幕打開。建議到「設定 → 螢幕顯示與亮度 → 自動鎖定」暫時改成「永不」，當作保險。</p>
+        <h4>🎧 耳機模式</h4>
+        <p>聽到對方問問題時，在耳機裡唸出：問題的中文意思 → 建議你怎麼回答（外語，慢速）。建議回答同時出現在「回覆」頁，可以照著唸或改。</p>
+        <div class="sw"><span>開啟耳機模式</span><input type="checkbox" id="hpSw"></div>
+        <label>耳機裡要唸什麼</label>
+        <select id="hpWhat">
+          <option value="both">問題中文 ＋ 建議回答</option>
+          <option value="answer">只唸建議回答</option>
+          <option value="question">只唸問題中文（自己想回答）</option>
+        </select>
+        <label>建議回答唸的速度</label>
+        <select id="hpRate">
+          <option value="0.7">慢</option><option value="0.85">中</option><option value="1">正常</option>
+        </select>
+        <div class="row" style="margin-top:10px"><button id="hpTest">耳機測試</button></div>
+        <p style="font-size:13px;margin:10px 0 0">唸的時候會暫停收音、唸完自動繼續（iPhone 網頁同時收音又放聲音時，聲音可能跑到手機喇叭）。<b>第一次請在安靜處按「耳機測試」，確認聲音只在耳機裡。</b>藍牙耳機（AirPods）接上後，iPhone 可能改用耳機的麥克風收音，離講者遠時會收不清楚；可改用有線耳機，或把手機放近講者。</p>
+      </div>
+
+      <div class="card">
+        <h4>🗣 我的聲音（ElevenLabs，選用・付費）</h4>
+        <p>翻譯好的回覆可以用你的聲音唸出來。需要 ElevenLabs 帳號（聲音複製要 Starter 以上方案）：在 ElevenLabs 網站錄 1～3 分鐘自己的聲音建立 Instant Voice Clone，再把 API key 和 Voice ID 貼在這裡。只能複製你自己的聲音。</p>
+        <label>ElevenLabs API key</label>
+        <input id="elKey" type="password" placeholder="sk_…" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <label>Voice ID（ElevenLabs → Voices → 你的聲音 → 複製 ID）</label>
+        <input id="elVoice" placeholder="例：21m00Tcm4TlvDq8ikWAM" autocapitalize="off" spellcheck="false">
+        <label>語音模型</label>
+        <select id="elModel">
+          <option value="eleven_flash_v2_5">Flash（快，適合現場）</option>
+          <option value="eleven_multilingual_v2">Multilingual v2（較自然）</option>
+        </select>
+        <div class="row" style="margin-top:10px"><button class="primary" id="elSave">儲存並試聽</button></div>
+        <p style="font-size:13px;margin:10px 0 0">聲音從 iPhone 目前的輸出播放：要讓全場聽到，先把耳機收回盒子（或拔掉），再把手機靠近麥克風或接音響。大約每個字元用 1 點額度。</p>
+      </div>
+
+      <div class="card">
+        <h4>放到主畫面（一定要用 Safari 開）</h4>
+        <p>iPhone 只允許在 <b>Safari</b> 裡收音，從「網頁 App」圖示打開會收不到。在 Safari 按「分享 → 加入主畫面」時，把「<b>以網頁 App 打開</b>」關掉，圖示就會用 Safari 開。也可以直接加入 Safari 書籤。<br>收音前確認：設定 → 一般 → 鍵盤 → 「啟用聽寫」要打開。建議把「自動鎖定」暫時改成「永不」。</p>
       </div>
     </div>
   </section>
@@ -288,7 +324,7 @@ function toast(msg, ms=2800){ const t=$("#toast"); t.textContent=msg; t.classLis
 
 /* ================= state ================= */
 const S = Object.assign({
-  key:"", modelCap:"", modelReply:"", rpm:12, lang:"en-US", replyLang:"en", partial:true, recAudio:false,
+  key:"", modelCap:"", modelReply:"", rpm:12, lang:"en-US", replyLang:"en", hp:false, hpWhat:"both", hpRate:0.85, elKey:"", elVoice:"", elModel:"eleven_flash_v2_5", partial:true, recAudio:false,
   name:"", terms:"", agenda:"", style:"short", fs:19, zhOnly:false, saving:true
 }, store.get("settings", {}));
 let lines = S.saving ? store.get("lines", []) : [];
@@ -461,12 +497,18 @@ ${g ? g + "\n" : ""}${ctx.length ? "Previous lines for context (do not translate
 Lines to translate (JSON array):
 ${JSON.stringify(batch.map(l => l.en))}
 
-Return a JSON array of ${batch.length} strings, the translations in the same order.`;
+Return a JSON array of ${batch.length} objects in the same order: {"zh": translation, "q": true if the line asks a question or requests an answer/response from someone (including the end of a question that started on an earlier line), otherwise false}.`;
   try{
     const out = await gemini(prompt, {model:S.modelCap, json:true});
     let arr; try{ arr = JSON.parse(out); }catch(e){ arr = null; }
     if(!Array.isArray(arr)) arr = batch.length === 1 ? [out.trim()] : [];
-    batch.forEach((l, i) => setZh(l, arr[i] ? String(arr[i]).trim() : null, arr[i] ? "" : "（翻譯失敗，點一下重試）"));
+    batch.forEach((l, i) => {
+      const it = arr[i];
+      const zh = it == null ? null : (typeof it === "object" ? (it.zh || it.translation || "") : String(it)).trim() || null;
+      const q = !!(it && typeof it === "object" && it.q) || /[?？]\s*$/.test(l.en);
+      setZh(l, zh, zh ? "" : "（翻譯失敗，點一下重試）");
+      if(zh && q) onQuestion(l);
+    });
   }catch(e){
     batch.forEach(l => setZh(l, null, "（" + (e.message || "翻譯失敗") + "，點一下重試）"));
   }finally{
@@ -566,7 +608,11 @@ function newRec(){
       if(ev.results[i].isFinal) finalText += t + " "; else inter += t + " ";
     }
     const full = (finalText + inter).replace(/\s+/g, " ").trim();
-    const fresh = full.slice(committedLen).trim();
+    // keep one long session; only show the part after what we already turned into lines
+    const toks = srcKey() === "ja" ? Array.from(full.replace(/\s/g, "")) : full.split(" ").filter(Boolean);
+    lastTokCount = toks.length;
+    if(committedTok > toks.length) committedTok = toks.length;   // iOS revised earlier words
+    const fresh = toks.slice(committedTok).join(srcKey() === "ja" ? "" : " ").trim();
     if(fresh !== interim){ interim = fresh; lastChange = Date.now(); }
     if(interim) showPartial(interim);
     armSilence();
@@ -575,30 +621,39 @@ function newRec(){
   r.onerror = ev => {
     if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
       wantListen = false; updateListenBtn();
-      toast("沒有麥克風或語音辨識權限：到 iPhone 設定 → Safari → 麥克風／語音辨識 允許", 5000);
-      setStatus("", "沒有權限");
+      if(isStandalone()){ showPwaHelp(); setStatus("warn", "主畫面版不能收音，請用 Safari 開"); }
+      else{
+        showHelp(ev.error === "service-not-allowed"
+          ? "<b>iPhone 不讓網頁使用語音辨識。</b>請檢查：<br>① 設定 → 一般 → 鍵盤 → 打開「<b>啟用聽寫</b>」<br>② 設定 → App → Safari → 麥克風：允許（或「詢問」）<br>③ 沒有開「螢幕使用時間」對 Siri／聽寫的限制<br>改好後把 Safari 關掉重開，再按一次開始聆聽。"
+          : "<b>沒有麥克風權限。</b>請到 設定 → App → Safari → 麥克風 改成「允許」或「詢問」，再重新整理這頁。");
+        setStatus("warn", "語音辨識被擋（" + ev.error + "）");
+      }
     }else if(ev.error === "network"){ setNet(false); }
-    else if(ev.error === "audio-capture"){ toast("麥克風被其他 App 佔用"); }
+    else if(ev.error === "audio-capture"){ toast("麥克風被其他 App 佔用（通話、錄音、其他 App）"); }
+    else if(ev.error === "language-not-supported"){ wantListen = false; updateListenBtn(); showHelp("這支 iPhone 不支援用「" + S.lang + "」辨識。請到 設定 → 一般 → 鍵盤 → 聽寫語言 加入這個語言，或改選其他口音。"); }
+    if(ev.error && ev.error !== "no-speech" && ev.error !== "aborted") lastRecError = ev.error;
     // no-speech / aborted: handled by onend restart
   };
   r.onend = () => {
     if(r !== rec) return;
     listening = false;
     if(interim && !draining) commit(false);
-    draining = false; committedLen = 0; interim = "";
-    if(wantListen) restart();
+    draining = false; committedLen = 0; committedTok = 0; lastTokCount = 0; interim = "";
+    if(onEndWaiter){ const w = onEndWaiter; onEndWaiter = null; w(); }
+    if(wantListen && !ttsHold) restart();
+    else if(ttsHold){ setStatus("live", "🎧 唸給你聽中…"); }
     else{ setStatus("", "待命"); clearPartial(); }
   };
   return r;
 }
-let committedLen = 0, draining = false, recGen = 0;
+let committedLen = 0, committedTok = 0, lastTokCount = 0, draining = false, recGen = 0, ttsHold = false, onEndWaiter = null;
 function commit(cut){
   clearTimeout(silenceTimer);
   const text = interim; interim = "";
   clearPartial();
   if(text) addLine(text);
-  // tell the recognizer to start a fresh session so iOS doesn't keep growing the same result
-  if(rec && listening){ draining = true; try{ rec.stop(); }catch(e){ draining = false; } }
+  // don't stop the recognizer: iPhone often refuses to start it again without a tap
+  committedTok = lastTokCount;
 }
 function armSilence(){
   clearTimeout(silenceTimer);
@@ -606,13 +661,13 @@ function armSilence(){
 }
 async function restart(){
   if(!wantListen) return;
-  await sleep(restartFails ? Math.min(3000, 400 * restartFails) : 120);
+  await sleep(restartFails ? Math.min(2000, 600 * restartFails) : 350);
   if(!wantListen) return;
   const gen = ++recGen;
   try{ rec = newRec(); rec.start(); }
   catch(e){
     restartFails++;
-    if(restartFails > 4){ askTap(); return; }
+    if(restartFails > 2){ askTap(); return; }
     restart(); return;
   }
   // if it hasn't started within 3 s, try again; after a few tries ask for a tap (iOS sometimes needs one)
@@ -620,18 +675,39 @@ async function restart(){
     if(gen !== recGen || !wantListen || listening) return;
     restartFails++;
     const old = rec; rec = null; try{ old.abort(); }catch(e){}
-    if(restartFails > 3) askTap(); else restart();
-  }, 3000);
+    if(restartFails > 2) askTap(); else restart();
+  }, 2500);
 }
-function askTap(){ $("#resumeBox").style.display = "block"; setStatus("warn", "已暫停，點一下繼續"); }
+function askTap(){ $("#resumeBox").style.display = "block"; setStatus("warn", "已暫停，點一下繼續"); try{ navigator.vibrate && navigator.vibrate(200); }catch(e){} }
+function resumeByTap(){
+  if(!wantListen || listening) return false;
+  restartFails = 0; recGen++; $("#resumeBox").style.display = "none";
+  if(rec) try{ const o = rec; rec = null; o.abort(); }catch(e){}
+  try{ rec = newRec(); rec.start(); setStatus("live", "重新開始聆聽…"); }catch(e){ toast("還是無法開始，請按停止再重新聆聽"); }
+  return true;
+}
+let lastRecError = "";
+function isStandalone(){ return window.navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches); }
+function showHelp(html){ const b = $("#pwaBox"); b.innerHTML = html + '<div style="text-align:right;margin-top:6px"><button class="ib" id="helpClose">知道了</button></div>'; b.style.display = "block"; $("#helpClose").onclick = () => { b.style.display = "none"; }; }
+function showPwaHelp(){
+  const url = location.href.split("#")[0];
+  showHelp(`<b>從主畫面圖示打開時，iPhone 不允許網頁收音。</b><br>請改用 <b>Safari</b> 打開：<br><span style="word-break:break-all;color:#fff">${esc(url)}</span><br><button class="ib" id="copyUrl" style="margin-top:6px">複製網址</button><br>想放在主畫面：先刪掉舊圖示，用 Safari「分享 → 加入主畫面」時，把「<b>以網頁 App 打開</b>」關掉，之後點圖示就會用 Safari 開。`);
+  const c = $("#copyUrl"); if(c) c.onclick = async () => { try{ await navigator.clipboard.writeText(url); toast("已複製，請貼到 Safari"); }catch(e){ toast("無法複製，請手動輸入網址"); } };
+}
 async function startListening(){
   recGen++;
-  if(!SR){ toast("這個瀏覽器沒有語音辨識，請用 iPhone 的 Safari 開啟", 4500); return; }
+  if(isStandalone()){ showPwaHelp(); return; }
+  if(!SR){ showHelp("這個瀏覽器沒有語音辨識，請用 iPhone 內建的 <b>Safari</b> 開啟這個網址。"); return; }
   if(!S.key) toast("還沒設定 API key：字幕會出現，但不會翻譯", 4000);
   wantListen = true; updateListenBtn(); restartFails = 0;
   try{ rec = newRec(); rec.start(); }catch(e){ toast("無法開始：" + e.message); wantListen = false; updateListenBtn(); return; }
   keepAwake(true);
   if(S.recAudio) startAudioRec();
+  setTimeout(() => {
+    if(wantListen && !listening && !lines.length){
+      showHelp("按了開始聆聽，但 iPhone 一直沒有開始收音" + (lastRecError ? "（" + esc(lastRecError) + "）" : "") + "。請檢查：<br>① 是用 <b>Safari</b> 開的，不是主畫面圖示<br>② 設定 → 一般 → 鍵盤 → 「啟用聽寫」已打開<br>③ 設定 → App → Safari → 麥克風 是允許<br>④ 「記錄・設定」裡的「同時錄音」先關掉<br>然後把 Safari 關掉重開再試。");
+    }
+  }, 6000);
 }
 function stopListening(){
   wantListen = false; updateListenBtn();
@@ -641,7 +717,8 @@ function stopListening(){
   stopAudioRec();
 }
 $("#listenBtn").addEventListener("click", () => wantListen ? stopListening() : startListening());
-$("#resumeBox").addEventListener("click", () => { restartFails = 0; recGen++; if(rec) try{ const o = rec; rec = null; o.abort(); }catch(e){} $("#resumeBox").style.display = "none"; try{ rec = newRec(); rec.start(); }catch(e){ toast("還是無法開始，請按停止再重新聆聽"); } });
+$("#resumeBox").addEventListener("click", resumeByTap);
+capList.addEventListener("click", () => { resumeByTap(); }, true);
 document.addEventListener("visibilitychange", () => {
   if(document.visibilityState === "visible"){
     if(wantListen){ keepAwake(true); if(!listening){ $("#resumeBox").style.display = "block"; setStatus("warn", "回來了，點一下繼續聆聽"); } }
@@ -787,6 +864,183 @@ $("#segBtn").addEventListener("click", () => {
   if(wantListen && S.recAudio && mediaRec && mediaRec.state === "recording"){ stopAudioRec(); startAudioRec(); }
 });
 
+/* ================= audio output (ear mode, my voice) ================= */
+const SILENT = "data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+const audioEl = new Audio();
+audioEl.setAttribute("playsinline", "");
+let audioUnlocked = false;
+function unlockAudio(){
+  // must run inside a tap: lets iOS play sound later without another tap
+  try{ if(window.speechSynthesis){ const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } }catch(e){}
+  if(!audioUnlocked){ try{ audioEl.src = SILENT; const p = audioEl.play(); if(p) p.then(() => { audioUnlocked = true; }).catch(() => {}); }catch(e){} }
+}
+function voiceFor(tts){
+  const vs = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => v.lang.replace("_","-").toLowerCase().startsWith(tts.slice(0,2).toLowerCase()));
+  const pref = tts === "zh-TW" ? vs.filter(v => /TW|Hant/i.test(v.lang + v.name)) : vs.filter(v => v.lang.replace("_","-") === tts);
+  const pool = pref.length ? pref : vs;
+  return pool.find(v => /Mei-Jia|Meijia|Samantha|Ava|Allison|Zosia|Kyoko|O-ren|Google|enhanced|premium/i.test(v.name)) || pool[0] || null;
+}
+function sayOne(text, tts, rate){
+  return new Promise(res => {
+    if(!window.speechSynthesis || !text){ res(); return; }
+    const u = new SpeechSynthesisUtterance(text); u.lang = tts; u.rate = rate || 1;
+    const v = voiceFor(tts); if(v) u.voice = v;
+    let done = false; const fin = () => { if(!done){ done = true; res(); } };
+    u.onend = fin; u.onerror = fin;
+    setTimeout(fin, 4000 + text.length * 260 / (rate || 1));   // safety net if iOS never fires onend
+    speechSynthesis.speak(u);
+  });
+}
+// pause listening, run fn (which plays sound), then resume listening
+let holdChain = Promise.resolve();
+function withMicPaused(fn){
+  holdChain = holdChain.then(async () => {
+    const wasListening = wantListen;
+    ttsHold = true;
+    if(rec && listening){
+      if(interim) commit(false);
+      draining = true; try{ rec.stop(); }catch(e){ draining = false; }
+      await new Promise(r => { onEndWaiter = r; setTimeout(r, 1200); });
+    }
+    await sleep(250);   // let iOS switch the audio route back to the headphones
+    try{ await fn(); }catch(e){}
+    ttsHold = false;
+    if(wasListening && wantListen){ restartFails = 0; restart(); }
+    else if(!wantListen) setStatus("", "待命");
+  });
+  return holdChain;
+}
+function sayInEar(parts){
+  return withMicPaused(async () => { for(const p of parts){ await sayOne(p.text, p.tts, p.rate); await sleep(200); } });
+}
+
+/* ear mode: a question was heard */
+let qTimer = null, qLines = [], qBusy = false, lastSuggestion = null;
+function onQuestion(l){
+  if(!S.hp) return;
+  qLines.push(l);
+  clearTimeout(qTimer);
+  // wait a moment in case the question continues in the next line
+  qTimer = setTimeout(handleQuestion, 1500);
+}
+async function handleQuestion(){
+  if(qBusy){ qTimer = setTimeout(handleQuestion, 1000); return; }
+  const qs = qLines.splice(0); if(!qs.length) return;
+  qBusy = true;
+  const idx = lines.indexOf(qs[0]);
+  const before = lines.slice(Math.max(0, idx - 6), idx).map(x => x.en).join("\n");
+  const qEn = qs.map(x => x.en).join(" "), qZh = qs.map(x => x.zh).join("");
+  const rl = S.replyLang || "en", L = LANGS[rl] || LANGS.en;
+  if(S.hpWhat === "question"){
+    await sayInEar([{text:"問題：" + qZh, tts:"zh-TW", rate:1.05}]);
+    qBusy = false; return;
+  }
+  const g = glossary();
+  const pronRule = rl === "ja" ? `"pron": the full reading in romaji (Hepburn).` : rl === "pl" ? `"pron": an English-style respelling with hyphens between syllables and the stressed syllable in CAPITALS.` : `"pron": "".`;
+  const prompt =
+`You help a Taiwanese researcher at an academic conference. Someone just asked them a question (speech recognition, may contain errors). Suggest what they should answer, in ${L.name}, first person, as themselves.
+${(STYLE[S.style] || STYLE.short).replace(/English/g, L.name)} Keep it to 1–3 sentences. Base facts only on their script and notes; if the script does not cover it, give a short, honest, safe answer (e.g. thank them and say you will check, or answer in general terms) and never invent results or numbers.
+${g ? "\n" + g + "\n" : ""}
+Earlier in the conversation:
+${before || "(nothing)"}
+
+The question (${srcName()}):
+${qEn}
+
+Their prepared script and notes:
+${scriptText()}
+
+Return JSON: {"answer": the ${L.name} answer to read aloud, ${pronRule} "zh": the answer's meaning in Traditional Chinese (Taiwan)}.`;
+  replyOut.innerHTML = `<div class="reply-src">🎧 問題：${esc(qZh)}</div><span class="typing"></span>`;
+  try{
+    const out = await gemini(prompt, {model:S.modelReply || S.modelCap, json:true});
+    let j; try{ j = JSON.parse(out); }catch(e){ j = {answer: out.trim()}; }
+    const ans = String(j.answer || "").trim(); if(!ans) throw new ApiError("沒有建議回答");
+    const rep = {zh: "🎧 " + qZh + (j.zh ? "\n→ " + j.zh : ""), en: ans, pron: String(j.pron || "").trim(), lang: rl, q: qZh, ansZh: j.zh || ""};
+    replies.push(rep); replies = replies.slice(-40); store.set("replies", replies); renderHist();
+    showReply(rep.zh, rep.en, false, rep.pron);
+    lastSuggestion = rep; $("#earAgainBtn").style.display = "";
+    toast("🎧 已產生建議回答（回覆頁）");
+    await speakSuggestion(rep);
+  }catch(e){
+    replyOut.innerHTML = `<div class="reply-src">🎧 問題：${esc(qZh)}</div><span style="color:var(--rec);font-size:16px;font-weight:400">沒有產生建議回答：${esc(e.message || "")}</span>`;
+    await sayInEar([{text:"問題：" + qZh, tts:"zh-TW", rate:1.05}]);
+  }finally{ qBusy = false; }
+}
+function speakSuggestion(rep){
+  const L = LANGS[rep.lang || "en"] || LANGS.en;
+  const parts = [];
+  if(S.hpWhat !== "answer" && rep.q) parts.push({text:"問題：" + rep.q, tts:"zh-TW", rate:1.05});
+  parts.push({text:"建議回答", tts:"zh-TW", rate:1.1});
+  parts.push({text: rep.en, tts: L.tts, rate: +S.hpRate || 0.85});
+  return sayInEar(parts);
+}
+$("#earAgainBtn").addEventListener("click", () => { unlockAudio(); if(lastSuggestion) speakSuggestion(lastSuggestion); });
+function applyHp(){
+  $("#hpBtn").classList.toggle("on", !!S.hp);
+  $("#hpBtn").textContent = S.hp ? "🎧 耳機開" : "🎧 耳機";
+  $("#hpSw").checked = !!S.hp;
+}
+$("#hpBtn").addEventListener("click", () => {
+  S.hp = !S.hp; saveSettings(); applyHp(); unlockAudio();
+  toast(S.hp ? "耳機模式開啟：聽到問題會在耳機裡唸中文和建議回答" : "耳機模式關閉");
+});
+$("#hpSw").addEventListener("change", e => { S.hp = e.target.checked; saveSettings(); applyHp(); unlockAudio(); });
+$("#hpWhat").addEventListener("change", e => { S.hpWhat = e.target.value; saveSettings(); });
+$("#hpRate").addEventListener("change", e => { S.hpRate = +e.target.value; saveSettings(); });
+$("#hpTest").addEventListener("click", () => {
+  unlockAudio();
+  const L = LANGS[S.replyLang || "en"] || LANGS.en;
+  const sample = {en:"Thank you for your question. That is a good point.", pl:"Dziękuję za pytanie. To dobra uwaga.", ja:"ご質問ありがとうございます。良いご指摘です。"}[S.replyLang || "en"];
+  sayInEar([{text:"耳機測試。如果你只在耳機裡聽到這句話，就沒問題。", tts:"zh-TW", rate:1}, {text:sample, tts:L.tts, rate:+S.hpRate || 0.85}]);
+});
+
+/* my voice: ElevenLabs */
+const voiceCache = new Map();
+function myVoiceReady(){ return !!(S.elKey && S.elVoice); }
+async function elSpeak(text){
+  if(!myVoiceReady()) throw new ApiError("還沒設定 ElevenLabs");
+  let url = voiceCache.get(text);
+  if(!url){
+    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(S.elVoice)}?output_format=mp3_44100_128`, {
+      method:"POST",
+      headers:{"Content-Type":"application/json","xi-api-key":S.elKey, "Accept":"audio/mpeg"},
+      body: JSON.stringify({text, model_id: S.elModel || "eleven_flash_v2_5", voice_settings:{stability:0.5, similarity_boost:0.85}})
+    }).catch(() => { throw new ApiError("連不上 ElevenLabs"); });
+    if(!res.ok){
+      let msg = "ElevenLabs 錯誤 " + res.status;
+      try{ const j = await res.json(); const d = j.detail; msg = (d && (d.message || d.status || (typeof d === "string" ? d : ""))) || msg; }catch(e){}
+      if(res.status === 401) msg = "ElevenLabs API key 不正確，或沒有語音權限";
+      if(res.status === 404) msg = "找不到這個 Voice ID";
+      throw new ApiError(msg, res.status);
+    }
+    url = URL.createObjectURL(await res.blob());
+    voiceCache.set(text, url);
+  }
+  await new Promise((res, rej) => {
+    audioEl.onended = res; audioEl.onerror = () => rej(new ApiError("無法播放"));
+    audioEl.src = url;
+    const p = audioEl.play(); if(p) p.catch(e => rej(new ApiError("iPhone 擋下播放，請再按一次")));
+  });
+}
+function applyMyVoice(){ $("#myVoiceBtn").style.display = myVoiceReady() ? "" : "none"; }
+$("#myVoiceBtn").addEventListener("click", async () => {
+  const r = replies[replies.length-1]; if(!r) return;
+  unlockAudio();
+  const b = $("#myVoiceBtn"); b.disabled = true; b.textContent = "🗣 產生中…";
+  try{ await withMicPaused(() => elSpeak(r.en).catch(e => { toast(e.message); })); }
+  finally{ b.disabled = false; b.textContent = "🗣 用我的聲音說"; }
+});
+$("#elSave").addEventListener("click", async () => {
+  S.elKey = $("#elKey").value.trim(); S.elVoice = $("#elVoice").value.trim(); S.elModel = $("#elModel").value; saveSettings(); applyMyVoice();
+  if(!myVoiceReady()){ toast("已儲存（未完整設定，不會用你的聲音）"); return; }
+  unlockAudio();
+  const b = $("#elSave"); b.disabled = true; b.textContent = "產生中…";
+  const sample = {en:"Hello, this is my voice, translated and spoken for me.", pl:"Dzień dobry, to jest mój głos.", ja:"こんにちは、これは私の声です。"}[S.replyLang || "en"];
+  try{ await elSpeak(sample); toast("✅ 可以用了"); }catch(e){ toast("❌ " + e.message, 5000); }
+  finally{ b.disabled = false; b.textContent = "儲存並試聽"; }
+});
+
 /* ================= reply ================= */
 const replyIn = $("#replyIn"), replyOut = $("#replyOut");
 let replyAbort = null;
@@ -859,7 +1113,8 @@ $("#speakBtn").addEventListener("click", () => {
   const vs = speechSynthesis.getVoices().filter(v => v.lang.replace("_","-").startsWith(tts.slice(0,2)));
   const v = vs.find(v => /Samantha|Ava|Allison|Zosia|Kyoko|O-ren|Google/.test(v.name)) || vs[0]; if(v) u.voice = v;
   else toast("這支手機沒有" + (LANGS[r.lang||"en"]||LANGS.en).zh + "語音，可到 設定→輔助使用→語音內容→聲音 下載");
-  speechSynthesis.speak(u);
+  unlockAudio();
+  withMicPaused(() => sayOne(r.en, tts, 0.85));
 });
 
 /* ================= script ================= */
@@ -978,6 +1233,8 @@ $("#saveSw").addEventListener("change", e => {
 /* ================= settings ================= */
 function loadForm(){
   $("#keyIn").value = S.key; $("#rpmIn").value = S.rpm; $$(".langSel").forEach(x => x.value = S.lang); $("#replyLangSel").value = S.replyLang || "en";
+  $("#hpWhat").value = S.hpWhat || "both"; $("#hpRate").value = String(S.hpRate || 0.85);
+  $("#elKey").value = S.elKey || ""; $("#elVoice").value = S.elVoice || ""; $("#elModel").value = S.elModel || "eleven_flash_v2_5";
   $("#partialSw").checked = S.partial; $("#recAudioSw").checked = S.recAudio; $("#saveSw").checked = S.saving;
   $("#setName").value = S.name; $("#setTerms").value = S.terms; $("#setAgenda").value = S.agenda; $("#styleSel").value = S.style;
   $("#keyBadge").innerHTML = S.key ? "" : '<span class="badge">尚未設定</span>';
@@ -1025,9 +1282,10 @@ $$("nav button").forEach(b => b.addEventListener("click", () => {
 window.addEventListener("beforeunload", e => { if(audioClips.length || (mediaRec && mediaRec.state === "recording")){ e.preventDefault(); e.returnValue = ""; } });
 
 /* ================= init ================= */
-applyView(); loadForm(); renderCaptions(); renderHist(); renderSecTabs(); renderScript(); updateLogInfo(); updateListenBtn();
+applyView(); loadForm(); applyHp(); applyMyVoice(); renderCaptions(); renderHist(); renderSecTabs(); renderScript(); updateLogInfo(); updateListenBtn();
 if(replies.length){ const r = replies[replies.length-1]; showReply(r.zh, r.en, false, r.pron || ""); }
-if(!SR) setStatus("warn", "此瀏覽器無語音辨識，請用 Safari");
+if(isStandalone()){ setStatus("warn", "請改用 Safari 開啟才能收音"); showPwaHelp(); }
+else if(!SR) setStatus("warn", "此瀏覽器無語音辨識，請用 Safari");
 else if(!S.key) setStatus("warn", "先到設定貼 API key");
 })();
 </script>
